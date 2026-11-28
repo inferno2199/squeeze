@@ -39,6 +39,11 @@
     .kaart p { margin: .35rem 0; color: #dfeee2; font-size: .93rem; line-height: 1.5; }
     .kaart b { color: var(--green); }
     .ca { font-family: ui-monospace, monospace; font-size: .8rem; word-break: break-all; color: var(--muted); }
+    .kop { font-size: .78rem; letter-spacing: .08em; color: var(--green); font-weight: 800; margin: 0 0 .4rem; }
+    .knoppen { text-align: center; margin: .8rem 0 .2rem; }
+    .small-go { font-size: .95rem; padding: .7rem 1.5rem; }
+    .uitlog { text-align: center; margin: .5rem 0 0; }
+    .uitlog a { color: var(--muted); font-weight: 700; font-size: .9rem; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.18); }
   </style>
 </head>
 <body class="play">
@@ -47,6 +52,16 @@
       <a class="back" href="index.html">← Squeeze</a>
       <h1>Buy <span data-ticker>$SQUEEZE</span></h1>
       <p class="lead" id="lead">Swap SOL for <span data-ticker>$SQUEEZE</span> straight from your own wallet. Jupiter finds the best route — we add no fee of our own.</p>
+
+      <!-- 📱 Geen wallet op deze pagina? Dan heeft "Connect Wallet" niets om mee te praten. Dat is geen fout:
+           in de app en in Safari/Chrome op de telefoon zit geen wallet. Je opent deze pagina in de browser
+           VAN je wallet, en daar werkt alles wel. -->
+      <div class="kaart" id="geenwallet" hidden>
+        <p class="kop">📱 OPEN THIS IN YOUR WALLET</p>
+        <p>There's no wallet on this screen, so the swap has nothing to connect to. Open this same page inside your wallet's own browser — then you can connect and sign.</p>
+        <p class="knoppen"><a class="go small-go" id="s-phantom" href="#">Open Phantom</a></p>
+        <p class="uitlog"><a href="#" id="s-solflare">Solflare</a> &nbsp;·&nbsp; <a href="#" id="s-backpack">Backpack</a> &nbsp;·&nbsp; <a href="#" id="s-kopie">Copy the link</a></p>
+      </div>
 
       <div id="jupiter-plugin"><div class="wacht" id="wacht">Loading the swap…</div></div>
 
@@ -82,6 +97,37 @@
         } catch (e) { return ""; }
       }
 
+      // 🔍 zit er een wallet op deze pagina? Een extensie of een wallet-browser spuit zichzelf in de pagina;
+      // in onze app en in gewoon Safari/Chrome gebeurt dat niet, en dan kan "Connect Wallet" niets.
+      function heeftWallet() {
+        try {
+          if (window.solana || window.solflare || window.backpack || window.magicEden) return true;
+          // Wallet Standard: elke moderne wallet meldt zich hier aan
+          var w = window.navigator && window.navigator.wallets;
+          if (w && (w.length || typeof w.push === "function" && w.register)) return true;
+          var got = false;
+          window.addEventListener("wallet-standard:register-wallet", function () { got = true; }, { once: true });
+          window.dispatchEvent(new Event("wallet-standard:app-ready"));
+          return got;
+        } catch (e) { return false; }
+      }
+
+      // 📱 geen wallet → laat zien hoe je hier wél komt, in plaats van een knop die niets doet
+      function walletElders() {
+        var doel = encodeURIComponent(location.origin + "/swap.html");
+        var ref = encodeURIComponent(location.origin);
+        $("s-phantom").href = "https://phantom.app/ul/browse/" + doel + "?ref=" + ref;
+        $("s-solflare").href = "https://solflare.com/ul/v1/browse/" + doel + "?ref=" + ref;
+        $("s-backpack").href = "https://backpack.app/ul/v1/browse/" + doel + "?ref=" + ref;
+        $("s-kopie").onclick = async function (ev) {
+          ev.preventDefault();
+          var kaal = location.origin + "/swap.html";
+          try { await navigator.clipboard.writeText(kaal); ev.target.textContent = "Link copied ✅"; }
+          catch (e) { ev.target.textContent = kaal; }
+        };
+        $("geenwallet").hidden = false;
+      }
+
       function geenToken() {
         $("wacht").textContent = "The token isn't live yet — the swap opens the moment it launches.";
         $("lead").textContent = "The swap opens the moment the token is live. Until then: make your octopus and play for prizes.";
@@ -100,6 +146,8 @@
         var ca = await mint();
         if (!ca) return geenToken();
         $("ca").textContent = ca;
+        // een extensie meldt zich soms pas na het laden aan, dus even wachten voor we zeggen dat er niets is
+        setTimeout(function () { if (!heeftWallet()) walletElders(); }, 1500);
 
         var klaar = false;
         function start() {
