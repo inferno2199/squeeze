@@ -49,6 +49,8 @@
       background: rgba(124,255,107,.09); border: 1px solid var(--line); color: #eafff0; text-decoration: none; font: 800 .82rem var(--font); }
     .wallets a:active { transform: scale(.96); }
     .wallets span { font-size: 1.3rem; }
+    .app-only { display: none; } /* tabs.js zet html.inapp zodra de site als app draait */
+    html.inapp .app-only { display: block; }
     .uitlog { text-align: center; margin: .5rem 0 0; }
     .uitlog a { color: var(--muted); font-weight: 700; font-size: .9rem; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.18); }
   </style>
@@ -85,6 +87,10 @@
         <p class="sub">Contract: <span class="ca" id="ca">—</span></p>
       </div>
       <p class="sub"><a href="how.html">How Squeeze works</a> &nbsp;·&nbsp; <a href="games.html">Play for prizes</a></p>
+      <!-- 🧪 TIJDELIJK (29 nov 2026): de enige manier om de round-trip-test VANUIT de app te openen, want een
+           app op het beginscherm heeft geen adresbalk. Alleen zichtbaar in de app, niet op een computer.
+           WEGHALEN zodra de test gedaan is. -->
+      <p class="sub app-only"><a href="wallettest.html" style="color:var(--muted)">🧪 wallet test</a></p>
     </div>
   </div>
 
