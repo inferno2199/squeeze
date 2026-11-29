@@ -149,8 +149,14 @@
       $("start").hidden = true;
       $("uitslag").hidden = false;
 
-      var vanaf = bewaard && bewaard.vanaf === "app" ? "the app" : "a browser tab";
-      $("waar").innerHTML = "You left from <b>" + vanaf + "</b> and came back to:<br>" + waarTekst();
+      // ⚠️ 29 nov: hier zei de pagina eerst "you left from a browser tab" terwijl ze soms gewoon NIET MEER WIST
+      // dat je vertrokken was. Dat is een heel ander antwoord: het betekent dat de wallet je in een ANDERE
+      // browser terugzette dan waar je vandaan kwam, en dan ligt het sleuteltje daar niet — dáárom kon het
+      // antwoord niet uitgepakt worden. Die gevallen staan nu uit elkaar.
+      var vanaf = !bewaard
+        ? '<span class="nee">❓ I have no memory of you leaving</span> — the wallet put you in a <b>different browser</b> than the one you started in'
+        : "You left from <b>" + (bewaard.vanaf === "app" ? "the Squeeze app" : "a browser tab") + "</b>";
+      $("waar").innerHTML = vanaf + "<br>and came back to: " + waarTekst();
 
       if (q.get("errorCode") || q.get("errorMessage")) {
         $("wie").innerHTML = "⚠️ " + naam + " said no: <b>" + (q.get("errorMessage") || q.get("errorCode")) + "</b><br>" +
@@ -168,12 +174,15 @@
         } catch (e) {}
         $("wie").innerHTML = adres
           ? '✅ ' + naam + ' answered and this is your wallet:<br><code>' + adres + '</code><br>Nothing was signed and nothing moved.'
-          : '↩️ ' + naam + ' sent you back. The answer could not be unpacked here, which does not matter for this test.';
+          : (!bewaard
+            ? '↩️ ' + naam + ' did send you back with an answer, but this page has no key here to read it with. That is the finding, not a failure.'
+            : '↩️ ' + naam + ' sent you back, but the answer could not be unpacked even though the key was here. Worth a closer look.');
       }
 
       var ruw = [];
       q.forEach(function (v, k) { ruw.push(k + " = " + (v.length > 70 ? v.slice(0, 70) + "…" : v)); });
       $("ruw").textContent = "came back with:\n" + (ruw.join("\n") || "(no parameters)") +
+        "\n\nkey from before: " + (bewaard ? "found (left " + Math.round((Date.now() - (bewaard.at || 0)) / 1000) + "s ago from the " + bewaard.vanaf + ")" : "NOT HERE") +
         "\n\ndisplay-mode standalone: " + ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || false) +
         "\nnavigator.standalone: " + (navigator.standalone === undefined ? "n/a" : navigator.standalone);
       try { localStorage.removeItem(BEWAAR); } catch (e) {}
