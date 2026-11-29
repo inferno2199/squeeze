@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Wallet round-trip test</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#143a37" />
+  <!-- 🧪 TESTPAGINA (29 nov 2026). Niet gelinkt vanaf de site, niet in de sitemap, noindex.
+       DOEL: één vraag beantwoorden die in GEEN ENKELE wallet-documentatie staat — als je vanuit onze app op
+       je beginscherm naar je wallet springt om iets goed te keuren, kom je dan terug IN DIE APP of in een los
+       browsertabblad? Daar hangt van af of we ooit echt in de app kunnen swappen.
+       VEILIG: deze pagina vraagt alleen "connect". Er wordt NIETS ondertekend, NIETS verstuurd, er gaat geen
+       cent weg en er kan niets weggaan: connect geeft alleen je adres terug. Het sleuteltje dat we maken is
+       er alleen om het antwoord te kunnen lezen en wordt bij elke test opnieuw aangemaakt. -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Squeeze" />
+  <link rel="icon" href="assets/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="play/play.css?v=20261127a" />
+  <script src="https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl-fast.min.js"></script>
+  <style>
+    .mwrap { position: relative; z-index: 1; min-height: 100vh; padding: 18px 16px 56px; display: grid; justify-items: center; align-items: start; }
+    .min { width: min(560px, 100%); }
+    h1 { margin: .2rem 0 .3rem; font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 800; }
+    .lead { color: #dfeee2; line-height: 1.5; margin: 0 0 1rem; }
+    .kaart { background: rgba(4,16,10,.62); border: 1px solid var(--line); border-radius: 18px; padding: 1rem 1.1rem; margin: .9rem 0 0; }
+    .kaart p { margin: .35rem 0; color: #dfeee2; font-size: .93rem; line-height: 1.5; }
+    .kop { font-size: .78rem; letter-spacing: .08em; color: var(--green); font-weight: 800; margin: 0 0 .5rem; }
+    .wallets { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .6rem 0 .2rem; }
+    .wallets button { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .9rem .3rem; border-radius: 14px;
+      background: rgba(124,255,107,.09); border: 1px solid var(--line); color: #eafff0; font: 800 .82rem var(--font); cursor: pointer; }
+    .wallets button span { font-size: 1.3rem; }
+    .groot { font-size: 1.15rem; font-weight: 800; line-height: 1.4; margin: .2rem 0 .6rem; }
+    .ok { color: var(--green); }
+    .nee { color: #ff9a8a; }
+    pre { background: rgba(0,0,0,.42); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; overflow-x: auto;
+      font-family: ui-monospace, monospace; font-size: .74rem; color: #cfe6d6; white-space: pre-wrap; word-break: break-all; margin: .5rem 0 0; }
+    .opnieuw { display: inline-block; margin-top: .8rem; color: var(--muted); font-weight: 700; border-bottom: 1px solid rgba(255,255,255,.18); text-decoration: none; }
+  </style>
+</head>
+<body class="play">
+  <div class="mwrap">
+    <div class="min">
+      <h1>🧪 Wallet round-trip test</h1>
+      <p class="lead">This page only asks your wallet to <b>connect</b>. Nothing is signed, nothing is sent, no money can move. It exists to answer one question: after the wallet, do you land back <b>here</b> or in a separate browser tab?</p>
+
+      <div class="kaart" id="start">
+        <p class="kop">1 · WHERE AM I RIGHT NOW</p>
+        <p class="groot" id="nu">…</p>
+        <p class="kop" style="margin-top:1rem">2 · TAP A WALLET</p>
+        <p>Approve the connect screen there. Then look at what this page says.</p>
+        <div class="wallets">
+          <button type="button" data-w="phantom"><span>👻</span>Phantom</button>
+          <button type="button" data-w="solflare"><span>🔆</span>Solflare</button>
+          <button type="button" data-w="backpack"><span>🎒</span>Backpack</button>
+        </div>
+      </div>
+
+      <div class="kaart" id="uitslag" hidden>
+        <p class="kop">RESULT</p>
+        <p class="groot" id="waar">…</p>
+        <p id="wie"></p>
+        <pre id="ruw"></pre>
+        <a class="opnieuw" href="wallettest.html">Try another wallet →</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      var $ = function (id) { return document.getElementById(id); };
+      var BEWAAR = "sqz-wtest";
+      // elke wallet gebruikt hetzelfde protocol, alleen een ander adres (nagekeken in hun eigen documentatie)
+      var WALLETS = {
+        phantom: { naam: "Phantom", url: "https://phantom.com/ul/v1/connect" },
+        solflare: { naam: "Solflare", url: "https://solflare.com/ul/v1/connect" },
+        backpack: { naam: "Backpack", url: "https://backpack.app/ul/v1/connect" },
+      };
+
+      // ---------- base58 (klein, zonder pakket) ----------
+      var A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+      function b58enc(b) {
+        var d = [0], i, j, c;
+        for (i = 0; i < b.length; i++) {
+          c = b[i];
+          for (j = 0; j < d.length; j++) { c += d[j] << 8; d[j] = c % 58; c = (c / 58) | 0; }
+          while (c) { d.push(c % 58); c = (c / 58) | 0; }
+        }
+        var uit = "";
+        for (i = 0; i < b.length && b[i] === 0; i++) uit += "1";
+        for (j = d.length - 1; j >= 0; j--) uit += A[d[j]];
+        return uit;
+      }
+      function b58dec(s) {
+        var d = [0], i, j, c;
+        for (i = 0; i < s.length; i++) {
+          c = A.indexOf(s[i]);
+          if (c < 0) throw new Error("bad base58");
+          for (j = 0; j < d.length; j++) { c += d[j] * 58; d[j] = c & 255; c >>= 8; }
+          while (c) { d.push(c & 255); c >>= 8; }
+        }
+        for (i = 0; i < s.length && s[i] === "1"; i++) d.push(0);
+        return new Uint8Array(d.reverse());
+      }
+
+      // ---------- waar zijn we? ----------
+      function inApp() {
+        return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+      }
+      function waarTekst() {
+        return inApp()
+          ? '<span class="ok">🏠 In the Squeeze app</span> (home screen)'
+          : '<span class="nee">🌐 In a browser tab</span> (not the app)';
+      }
+      $("nu").innerHTML = waarTekst();
+
+      // ---------- heen ----------
+      document.querySelectorAll(".wallets button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var k = b.dataset.w, W = WALLETS[k];
+          var paar = nacl.box.keyPair();
+          try {
+            localStorage.setItem(BEWAAR, JSON.stringify({
+              w: k, sk: b58enc(paar.secretKey), vanaf: inApp() ? "app" : "browser", at: Date.now(),
+            }));
+          } catch (e) {}
+          var terug = location.origin + "/wallettest.html?w=" + k;
+          location.href = W.url
+            + "?app_url=" + encodeURIComponent(location.origin)
+            + "&dapp_encryption_public_key=" + b58enc(paar.publicKey)
+            + "&redirect_link=" + encodeURIComponent(terug)
+            + "&cluster=mainnet-beta";
+        });
+      });
+
+      // ---------- terug ----------
+      var q = new URLSearchParams(location.search);
+      if (!q.get("w")) return;
+
+      var bewaard = null;
+      try { bewaard = JSON.parse(localStorage.getItem(BEWAAR) || "null"); } catch (e) {}
+      var naam = (WALLETS[q.get("w")] || {}).naam || q.get("w");
+      $("start").hidden = true;
+      $("uitslag").hidden = false;
+
+      var vanaf = bewaard && bewaard.vanaf === "app" ? "the app" : "a browser tab";
+      $("waar").innerHTML = "You left from <b>" + vanaf + "</b> and came back to:<br>" + waarTekst();
+
+      if (q.get("errorCode") || q.get("errorMessage")) {
+        $("wie").innerHTML = "⚠️ " + naam + " said no: <b>" + (q.get("errorMessage") || q.get("errorCode")) + "</b><br>" +
+          "That is fine for this test — what matters is that you came back at all.";
+      } else {
+        // het antwoord uitpakken: elke wallet noemt zijn eigen sleutel net anders
+        var hun = "", nonce = q.get("nonce") || "", data = q.get("data") || "";
+        q.forEach(function (v, k) { if (/encryption_public_key$/.test(k) || /^wallet_/.test(k)) hun = v; });
+        var adres = null;
+        try {
+          if (hun && nonce && data && bewaard && bewaard.sk) {
+            var open = nacl.box.open(b58dec(data), b58dec(nonce), b58dec(hun), b58dec(bewaard.sk));
+            if (open) adres = JSON.parse(new TextDecoder().decode(open)).public_key;
+          }
+        } catch (e) {}
+        $("wie").innerHTML = adres
+          ? '✅ ' + naam + ' answered and this is your wallet:<br><code>' + adres + '</code><br>Nothing was signed and nothing moved.'
+          : '↩️ ' + naam + ' sent you back. The answer could not be unpacked here, which does not matter for this test.';
+      }
+
+      var ruw = [];
+      q.forEach(function (v, k) { ruw.push(k + " = " + (v.length > 70 ? v.slice(0, 70) + "…" : v)); });
+      $("ruw").textContent = "came back with:\n" + (ruw.join("\n") || "(no parameters)") +
+        "\n\ndisplay-mode standalone: " + ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || false) +
+        "\nnavigator.standalone: " + (navigator.standalone === undefined ? "n/a" : navigator.standalone);
+      try { localStorage.removeItem(BEWAAR); } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
