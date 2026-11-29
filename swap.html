@@ -42,6 +42,13 @@
     .kop { font-size: .78rem; letter-spacing: .08em; color: var(--green); font-weight: 800; margin: 0 0 .4rem; }
     .knoppen { text-align: center; margin: .8rem 0 .2rem; }
     .small-go { font-size: .95rem; padding: .7rem 1.5rem; }
+    /* 🤝 29 nov 2026 (wens gebruiker): de drie wallets zijn gelijk. Geen groene knop voor één merk: wie
+       Solflare of Backpack gebruikt, hoort niet het gevoel te krijgen dat hij de verkeerde app heeft. */
+    .wallets { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .9rem 0 .2rem; list-style: none; padding: 0; }
+    .wallets a { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .8rem .3rem; border-radius: 14px;
+      background: rgba(124,255,107,.09); border: 1px solid var(--line); color: #eafff0; text-decoration: none; font: 800 .82rem var(--font); }
+    .wallets a:active { transform: scale(.96); }
+    .wallets span { font-size: 1.3rem; }
     .uitlog { text-align: center; margin: .5rem 0 0; }
     .uitlog a { color: var(--muted); font-weight: 700; font-size: .9rem; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.18); }
   </style>
@@ -57,10 +64,14 @@
            in de app en in Safari/Chrome op de telefoon zit geen wallet. Je opent deze pagina in de browser
            VAN je wallet, en daar werkt alles wel. -->
       <div class="kaart" id="geenwallet" hidden>
-        <p class="kop">📱 BUY IN YOUR WALLET APP</p>
-        <p>There's no wallet on this screen, so the swap below has nothing to connect to. One tap takes you into Phantom's own swap with <span data-ticker>$SQUEEZE</span> already filled in — nothing to connect, nothing to paste.</p>
-        <p class="knoppen"><a class="go" id="s-swap" href="#">Swap in Phantom</a></p>
-        <p class="uitlog">Or open this page inside your wallet's browser: <a href="#" id="s-phantom">Phantom</a> &nbsp;·&nbsp; <a href="#" id="s-solflare">Solflare</a> &nbsp;·&nbsp; <a href="#" id="s-backpack">Backpack</a> &nbsp;·&nbsp; <a href="#" id="s-kopie">Copy the link</a></p>
+        <p class="kop">📱 OPEN THIS IN YOUR WALLET</p>
+        <p>A phone browser can't reach into your wallet, so the swap below has nothing to connect to. Tap your wallet: this same page opens inside it, and there everything works — connect, swap, sign.</p>
+        <div class="wallets">
+          <a href="#" id="s-phantom"><span>👻</span>Phantom</a>
+          <a href="#" id="s-solflare"><span>🔆</span>Solflare</a>
+          <a href="#" id="s-backpack"><span>🎒</span>Backpack</a>
+        </div>
+        <p class="uitlog">Another wallet? <a href="#" id="s-kopie">Copy the link</a> and paste it in its browser.</p>
       </div>
 
       <div id="jupiter-plugin"><div class="wacht" id="wacht">Loading the swap…</div></div>
@@ -116,11 +127,11 @@
       function walletElders(ca) {
         var doel = encodeURIComponent(location.origin + "/swap.html");
         var ref = encodeURIComponent(location.origin);
-        // 🪐 2026-11-29 (wens gebruiker: "swappen in de app zelf"): Phantom heeft een deeplink naar zijn EIGEN
-        // swap-scherm. Dat is de echte oplossing voor de app: geen wallet connecten, geen adres plakken, geen
-        // omweg via een browser-in-een-browser. Het adres gaat mee als CAIP-19 (solana:101/address:<mint>) —
-        // een kaal mint-adres werkt daar niet. sell leeg = SOL, dat is wat vrijwel iedereen heeft.
-        $("s-swap").href = "https://phantom.com/ul/v1/swap?buy=" + encodeURIComponent("solana:101/address:" + ca) + "&sell=";
+        // 🤝 29 nov 2026 (wens gebruiker): alle drie precies dezelfde weg. Alle drie hebben exact dezelfde
+        // "browse"-deeplink (nagekeken in hun eigen documentatie), dus deze pagina opent in hun eigen browser
+        // en daar werkt de widget hieronder gewoon. Phantom had eerder een eigen groene knop naar zijn eigen
+        // swap-scherm; dat is weggehaald, want Solflare en Backpack hebben zoiets niet en dan lijkt het alsof
+        // die mensen de verkeerde wallet hebben.
         $("s-phantom").href = "https://phantom.app/ul/browse/" + doel + "?ref=" + ref;
         $("s-solflare").href = "https://solflare.com/ul/v1/browse/" + doel + "?ref=" + ref;
         $("s-backpack").href = "https://backpack.app/ul/v1/browse/" + doel + "?ref=" + ref;
