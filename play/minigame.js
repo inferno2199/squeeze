@@ -233,7 +233,30 @@
       requestAnimationFrame(tickClock);
     }
 
+
+    // 🪪 2026-11-29: ben je in de app al ingelogd met je wallet? Dan weet de server wie je bent en vullen we
+    // de inschrijving zelf in, zodat je het formulier nooit ziet. Kent hij je X-naam nog niet, dan staat
+    // alleen de wallet al klaar en blijft die ene vraag over.
+    function vanDeApp() {
+      if (me || !window.SqzAppMe) return;
+      window.SqzAppMe().then(function (a) {
+        if (!a || me) return;
+        if (a.handle) {
+          me = { handle: a.handle, wallet: a.wallet };
+          paintMe();
+          paintList(el.board, lastRows, true);
+          loadTries(game);
+          return;
+        }
+        if (el.wallet && !el.wallet.value) {
+          el.wallet.value = a.wallet;
+          if (el.handle) el.handle.placeholder = "your X name — last step";
+        }
+      });
+    }
+
     paintMe();
+    vanDeApp();
     refresh();
     loadTries(game);
     setTimeout(prefetchHuman, 800); // mens-check alvast, vóór de eerste Start

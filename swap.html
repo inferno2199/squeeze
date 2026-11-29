@@ -16,7 +16,7 @@
        bouwen die niet na. Zo staat er geen zelfgemaakte handtekening tussen iemands geld en de blockchain. -->
   <script src="https://plugin.jup.ag/plugin-v1.js" data-preload defer></script>
   <script src="/config.js?v=20261128a"></script>
-  <script src="/tabs.js?v=20261128b" defer></script>
+  <script src="/tabs.js?v=20261129a" defer></script>
   <script src="/install.js?v=20261127a" defer></script>
   <link rel="icon" href="assets/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -57,10 +57,10 @@
            in de app en in Safari/Chrome op de telefoon zit geen wallet. Je opent deze pagina in de browser
            VAN je wallet, en daar werkt alles wel. -->
       <div class="kaart" id="geenwallet" hidden>
-        <p class="kop">📱 OPEN THIS IN YOUR WALLET</p>
-        <p>There's no wallet on this screen, so the swap has nothing to connect to. Open this same page inside your wallet's own browser — then you can connect and sign.</p>
-        <p class="knoppen"><a class="go small-go" id="s-phantom" href="#">Open Phantom</a></p>
-        <p class="uitlog"><a href="#" id="s-solflare">Solflare</a> &nbsp;·&nbsp; <a href="#" id="s-backpack">Backpack</a> &nbsp;·&nbsp; <a href="#" id="s-kopie">Copy the link</a></p>
+        <p class="kop">📱 BUY IN YOUR WALLET APP</p>
+        <p>There's no wallet on this screen, so the swap below has nothing to connect to. One tap takes you into Phantom's own swap with <span data-ticker>$SQUEEZE</span> already filled in — nothing to connect, nothing to paste.</p>
+        <p class="knoppen"><a class="go" id="s-swap" href="#">Swap in Phantom</a></p>
+        <p class="uitlog">Or open this page inside your wallet's browser: <a href="#" id="s-phantom">Phantom</a> &nbsp;·&nbsp; <a href="#" id="s-solflare">Solflare</a> &nbsp;·&nbsp; <a href="#" id="s-backpack">Backpack</a> &nbsp;·&nbsp; <a href="#" id="s-kopie">Copy the link</a></p>
       </div>
 
       <div id="jupiter-plugin"><div class="wacht" id="wacht">Loading the swap…</div></div>
@@ -113,9 +113,14 @@
       }
 
       // 📱 geen wallet → laat zien hoe je hier wél komt, in plaats van een knop die niets doet
-      function walletElders() {
+      function walletElders(ca) {
         var doel = encodeURIComponent(location.origin + "/swap.html");
         var ref = encodeURIComponent(location.origin);
+        // 🪐 2026-11-29 (wens gebruiker: "swappen in de app zelf"): Phantom heeft een deeplink naar zijn EIGEN
+        // swap-scherm. Dat is de echte oplossing voor de app: geen wallet connecten, geen adres plakken, geen
+        // omweg via een browser-in-een-browser. Het adres gaat mee als CAIP-19 (solana:101/address:<mint>) —
+        // een kaal mint-adres werkt daar niet. sell leeg = SOL, dat is wat vrijwel iedereen heeft.
+        $("s-swap").href = "https://phantom.com/ul/v1/swap?buy=" + encodeURIComponent("solana:101/address:" + ca) + "&sell=";
         $("s-phantom").href = "https://phantom.app/ul/browse/" + doel + "?ref=" + ref;
         $("s-solflare").href = "https://solflare.com/ul/v1/browse/" + doel + "?ref=" + ref;
         $("s-backpack").href = "https://backpack.app/ul/v1/browse/" + doel + "?ref=" + ref;
@@ -147,7 +152,7 @@
         if (!ca) return geenToken();
         $("ca").textContent = ca;
         // een extensie meldt zich soms pas na het laden aan, dus even wachten voor we zeggen dat er niets is
-        setTimeout(function () { if (!heeftWallet()) walletElders(); }, 1500);
+        setTimeout(function () { if (!heeftWallet()) walletElders(ca); }, 1500);
 
         var klaar = false;
         function start() {

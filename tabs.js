@@ -7,18 +7,24 @@
   "use strict";
   var app = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   if (!app) return;
+  // 📱 29 nov 2026: hiermee kan elke pagina iets alleen in de app verbergen of tonen (.web-only / .app-only).
+  // Betrouwbaarder dan de CSS-regel alleen: oudere iPhones kennen display-mode niet, navigator.standalone wel.
+  document.documentElement.classList.add("inapp");
 
-  var C = window.SQUEEZE_CONFIG || {};
-  var TG = C.TELEGRAM_URL || "https://t.me/SqueezeOctoSquad";
   // 🐙 2026-11-28: Make blijft nu BINNEN de app (make.html praat zelf met de generator-server). Daarvoor
   // sprong je de app uit, want de generator staat op een ander adres en een telefoon houdt een app binnen
-  // zijn eigen adres. Alleen Squad (Telegram) opent nog buiten.
+  // zijn eigen adres. Sinds 29 nov blijven alle vijf de knoppen in de app.
+  //
+  // 🔁 29 nov 2026 (besluit gebruiker): de vijfde knop was Squad (naar Telegram) en is nu Swap. Reden: kopen
+  // is het enige dat iemand hier écht wil kunnen, en een app die je naar buiten stuurt voelt als een website.
+  // De groep is daarmee geen voorwaarde meer om een prijs te kunnen winnen (bot: prz.needGroup staat uit) en
+  // de link naar de groep staat nu in de Me-tab, bij je Squeeze ID.
   var TABS = [
     { id: "play", naam: "Play", url: "games.html", bij: ["games", "hold", "says", "stack", "whichjar"], teken: "M4 3l10 7-10 7z" },
     { id: "make", naam: "Make", url: "make.html", bij: ["make"], teken: "M10 2a8 8 0 100 16 8 8 0 000-16zm0 3v10M5 10h10" },
     { id: "me", naam: "Me", url: "me.html", bij: ["me", "id", "verify"], teken: "M3 17a7 7 0 0114 0M10 9a3.5 3.5 0 100-7 3.5 3.5 0 000 7" },
     { id: "reef", naam: "Reef", url: "reef.html", bij: ["reef", "nfts", "jar"], teken: "M3 15c3-2 3-6 7-6s4 4 7 6" },
-    { id: "squad", naam: "Squad", url: TG, uit: true, teken: "M3 14a4 4 0 014-4h6a4 4 0 014 4M10 8a3 3 0 100-6 3 3 0 000 6" },
+    { id: "swap", naam: "Swap", url: "swap.html", bij: ["swap"], teken: "M3 7h11l-3.2-3.2M17 13H6l3.2 3.2" },
   ];
 
   var hier = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
