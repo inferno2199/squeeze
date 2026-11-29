@@ -56,7 +56,10 @@
     if (!(v > 0)) return "";
     if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
     if (v >= 1e6) return "$" + (v / 1e6).toFixed(v >= 1e7 ? 1 : 2) + "M";
-    if (v >= 1e3) return "$" + Math.round(v / 1e3) + "k";
+    // 💲 29 nov 2026: één cijfer achter de komma, net als in de bot (fmtUsdShort) en bij pump.fun. "$8k" voor
+    // $8.442 schrijft bijna $500 weg en dan lijkt onze site achter te lopen. Het nulletje valt weg, dus een
+    // rond bedrag blijft gewoon "$25k".
+    if (v >= 1e3) return "$" + +(v / 1e3).toFixed(1) + "k";
     return "$" + Math.round(v);
   }
 
