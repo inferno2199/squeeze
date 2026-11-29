@@ -43,6 +43,10 @@
   const $ = (id) => document.getElementById(id);
   const MILESTONES = [2.5e4, 5e4, 7.5e4, 1e5, 2e5, 3e5, 4e5, 5e5, 6e5, 7e5, 8e5, 9e5, 1e6, 2e6, 3e6, 5e6, 1e7, 2.5e7, 5e7, 1e8];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // ⏳ hoe oud mogen de cijfers van de worker zijn voor we ze nog tonen (hij ververst elke ~10 s). Ruim
+  // genomen: liever een marketcap van vier minuten geleden dan een leeg scherm. Daarna pakt deze browser
+  // de prijs zelf op (directSnapshot) en bevriezen de ringen, want die moeten voor iedereen gelijk blijven.
+  const STALE_MS = 5 * 60000;
 
   // ---------- opmaak ----------
   function fmtSince(ms) {
@@ -647,7 +651,14 @@
     poller(async () => {
       try {
         const d = await fetchJSON(base + "/state");
-        if (!d || !d.live) throw new Error("not live");
+        // 🔴 29 nov 2026: de prijs-poller in de worker zet live:false zodra hij één keer geen prijs krijgt
+        // (DexScreener en GeckoTerminal blokkeren Cloudflare-adressen, dus dat gebeurt om de zoveel beurt).
+        // De cijfers van een halve minuut eerder stonden er dan gewoon, maar wij gooiden ALLES weg: geen
+        // marketcap, geen grafiek, Rings 0 — het eerste wat een bezoeker ziet. Nu kijken we hoe oud ze zijn:
+        // verse cijfers tonen we, ook als dat vlaggetje even uit staat. Pas als ze echt oud zijn (de worker
+        // ligt eruit) vallen we terug op de prijs die deze browser zelf ophaalt.
+        const vers = d && d.updatedAt > 0 && Date.now() - d.updatedAt < STALE_MS;
+        if (!d || !(d.live || vers)) throw new Error("not live");
         fails = 0;
         const s = {
           priceInput: d.priceInput, combo: d.combo, h24: d.h24, rings: d.rings,
@@ -675,7 +686,9 @@
           athSeq: d.athSeq, inkSeq: d.inkSeq, buySeq: d.buySeq || 0,
           wakeSeq: d.wakeSeq || 0, milestoneSeq: d.milestoneSeq || 0, whaleSeq: d.whaleSeq || 0,
         };
-        setStatus("live", "Live");
+        // eerlijk zijn als de prijs-poller even hapert: de cijfers kloppen, ze zijn alleen een tel oud
+        if (d.live) setStatus("live", "Live");
+        else setStatus("wait", "Live · price feed catching up");
       } catch {
         if (++fails < 2) return;
         // Worker even weg: ringen/tijdlijn bevriezen (blijft voor iedereen gelijk),
