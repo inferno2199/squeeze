@@ -78,6 +78,12 @@
 
       <p class="sub" id="valt-terug" hidden></p>
 
+      <!-- 🟢 29 nov 2026 (wens gebruiker: "nu staat er geen pump.fun meer op de website"): pump.fun hoort
+           hier gewoon te staan, altijd zichtbaar en niet pas als vangnet bij een storing. Daar is de coin
+           geboren, veel mensen kopen daar het liefst, en wie hier geen wallet heeft kan daar een account
+           maken. De swap hierboven blijft de makkelijkste weg; dit is de keuze eronder. -->
+      <p class="sub" id="elders" hidden></p>
+
       <div class="kaart">
         <p>🔑 <b>Your coins stay yours.</b> You sign in your own wallet and the swap happens on-chain. We never see your keys and we hold nothing for you.</p>
         <p>🎁 <b>Holding pays.</b> 3% of every trade goes back to holders in $PUMP, automatically — nothing to claim.</p>
@@ -153,7 +159,8 @@
       // moet je niet naar een leeg vak staren maar gewoon door kunnen naar Jupiter zelf.
       function terugval(ca) {
         var p = $("valt-terug");
-        p.innerHTML = 'Swap not loading? Open it on <a href="https://jup.ag/swap/SOL-' + ca + '" target="_blank" rel="noopener">jup.ag</a> or <a href="https://pump.fun/coin/' + ca + '" target="_blank" rel="noopener">pump.fun</a> instead.';
+        // de links naar pump.fun en jup.ag staan er sinds 29 nov altijd (hieronder), dus hier niet nog eens
+        p.textContent = "Swap not loading? Use one of the links right below.";
         p.hidden = false;
       }
 
@@ -162,6 +169,12 @@
         var ca = await mint();
         if (!ca) return geenToken();
         $("ca").textContent = ca;
+        // 🟢 altijd zichtbaar: de grafiek op DexScreener en de twee andere plekken om te kopen.
+        var el = $("elders");
+        el.innerHTML = '📈 <a href="https://dexscreener.com/solana/' + ca + '" target="_blank" rel="noopener">Chart on DexScreener</a>'
+          + ' &nbsp;·&nbsp; Rather buy elsewhere? <a href="https://pump.fun/coin/' + ca + '" target="_blank" rel="noopener">pump.fun</a>'
+          + ' or <a href="https://jup.ag/swap/SOL-' + ca + '" target="_blank" rel="noopener">jup.ag</a>';
+        el.hidden = false;
         // een extensie meldt zich soms pas na het laden aan, dus even wachten voor we zeggen dat er niets is
         setTimeout(function () { if (!heeftWallet()) walletElders(ca); }, 1500);
 
