@@ -5,10 +5,18 @@
   var C = window.SQUEEZE_CONFIG || {};
   var API = (C.WORKER_URL || "https://squeeze-state.inferno2199.workers.dev").replace(/\/$/, "");
   // 👀 bekijken zonder launch: ?prz=hs (Hold + Says vandaag) of ?prz=sj (Stack + Which Jar? vandaag)
-  var demo = (location.search.match(/[?&]prz=(hs|sj)\b/) || [])[1];
+  // 👀 bekijken zonder launch: ?prz=hs · ?prz=sj · ?prz=all (alle vier, zoals het nu echt is).
+  // Erbij: &days=3&left=2 (ronde van 3 dagen, nog 2 te gaan) en &hidden (de $PUMP-pot is geheim).
+  var demo = (location.search.match(/[?&]prz=(hs|sj|all)\b/) || [])[1];
   if (demo) {
-    var HS = ["hold", "says"], SJ = ["stack", "whichjar"];
-    setTimeout(function () { dailyPrizes({ active: true, today: demo === "hs" ? HS : SJ, tomorrow: demo === "hs" ? SJ : HS }); }, 0);
+    var HS = ["hold", "says"], SJ = ["stack", "whichjar"], ALL = HS.concat(SJ);
+    var qn = function (k) { return Number((location.search.match(new RegExp("[?&]" + k + "=(\\d+)")) || [])[1]) || 0; };
+    setTimeout(function () {
+      dailyPrizes({ active: true,
+        today: demo === "all" ? ALL : demo === "hs" ? HS : SJ,
+        tomorrow: demo === "all" ? ALL : demo === "hs" ? SJ : HS,
+        days: qn("days") || 1, until: qn("left"), hiddenPump: /[?&]hidden\b/.test(location.search) });
+    }, 0);
   }
   if (!demo) fetch(API + "/settings", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
     if (d && !d.prelaunch && d.prizes && d.prizes.active) return dailyPrizes(d.prizes);
@@ -94,11 +102,23 @@
   // Spellen-overzicht: per kaart "Prizes TODAY" of "Just for fun today". Spelpagina: een duidelijke regel bovenaan het prijzen-blok.
   var NAME = { hold: "🫧 Squeeze Hold", says: "🧠 Squeeze Says", stack: "🧱 Squeeze Stack", whichjar: "🫙 Which Jar?" };
   var POT = null; // welk spel heeft vandaag de $PUMP-pot (de bot zegt het in /settings); de rest betaalt $SQUEEZE
-  function coinOf(g) { return g === POT ? "$PUMP" : "$SQUEEZE"; }
+  // 🙈 2026-11-30: met de verborgen pot zegt de bot NIET meer welk spel de pot heeft (hiddenPump). Dan mag
+  // hier ook geen "win $SQUEEZE" staan alsof dat zeker is: elk spel kan vanavond de pot blijken te hebben.
+  var HID = false;
+  // ⏳ 2026-11-30: er wordt niet meer elke avond uitbetaald maar per ronde (standaard 3 dagen). DAYS = om de
+  // hoeveel dagen, TOT = hoeveel dagen nog (0 = vanavond). Zonder dit zei de site "prizes today" op een avond
+  // dat er niets uitbetaald werd, en dan denkt iedereen dat de prijzen gestopt zijn.
+  var DAYS = 1, TOT = 0;
+  function coinOf(g) { return HID ? "$SQUEEZE — or the $PUMP pot 🙈" : g === POT ? "$PUMP" : "$SQUEEZE"; }
+  // "tonight" of "in 2 days"
+  function whenPay() { return TOT === 0 ? "tonight" : "in " + TOT + " day" + (TOT === 1 ? "" : "s"); }
   function gameOf(href) { var m = String(href || "").match(/(hold|says|stack|whichjar)\.html/); return m ? m[1] : null; }
   function dailyPrizes(P) {
     var today = P.today || [], names = function (L) { return L.map(function (g) { return NAME[g]; }).join(" + "); };
     POT = P.pump || null;
+    HID = !!P.hiddenPump;
+    DAYS = Math.max(1, Number(P.days) || 1);
+    TOT = Math.max(0, Number(P.until) || 0);
     var all = today.length >= 4; // vier-stand: alle spellen betalen, alleen de pot wisselt
     var green = "color:var(--green,#7cff6b)";
     // spellen-overzicht
@@ -106,7 +126,9 @@
       var g = gameOf(a.getAttribute("href")), w = a.querySelector(".win");
       if (!g || !w) return;
       var on = today.indexOf(g) >= 0;
-      w.textContent = on ? "🏆 Prizes TODAY · win " + coinOf(g) : "🎮 Just for fun today · prizes tomorrow";
+      w.textContent = on
+        ? (DAYS > 1 ? "🏆 Counts for the prize round · " + coinOf(g) : "🏆 Prizes TODAY · win " + coinOf(g))
+        : "🎮 Just for fun today · prizes tomorrow";
       w.style.cssText = on ? "font-weight:900;" + green : "opacity:.75";
     });
     var note = document.querySelector(".hub-note");
@@ -118,12 +140,16 @@
       n.className = "hub-note";
       n.style.cssText = "font-weight:700;" + green;
       n.innerHTML = (all
-        ? "🏆 All four games pay a prize today" + (POT ? " · <b>" + NAME[POT] + "</b> has the $PUMP pot" : "") +
-          (P.pumpTomorrow ? " · tomorrow the pot goes to " + NAME[P.pumpTomorrow] : "")
+        ? (DAYS > 1 ? "🏆 All four games count · <b>payout " + whenPay() + "</b>, then every " + DAYS + " days" : "🏆 All four games pay a prize today") +
+          (HID ? " · 🙈 <b>nobody knows which one gets the $PUMP pot</b>" : POT ? " · <b>" + NAME[POT] + "</b> has the $PUMP pot" : "") +
+          (HID || !P.pumpTomorrow ? "" : " · tomorrow the pot goes to " + NAME[P.pumpTomorrow])
         : "🏆 Today's prize games: <b>" + names(today) + "</b> · tomorrow: " + names(P.tomorrow || [])) + "<br>" +
         "<span style=\"font-weight:500;color:inherit\">" + (all
-          ? "The $PUMP game pays the top 3 + 🎲 2 drawn players, the other three the winner + 🎲 1 drawn player"
-          : "🥇🥈🥉 top 3 + 🎲 2 lucky players drawn from everyone with 5+ plays") + " · one prize per person, then a 3-day break · " +
+          ? (HID ? "It is drawn at 8 PM from a Solana block that does not exist yet, so play all four. " : "") +
+            (DAYS > 1 ? "Play every day: your <b>best score</b> of the round is the one that counts. " : "") +
+            "The $PUMP game pays the top 3 + 🎲 2 drawn players, the other three the winner + 🎲 1 drawn player"
+          : "🥇🥈🥉 top 3 + 🎲 2 lucky players drawn from everyone with 5+ plays") +
+        (DAYS > 1 ? " · one prize per person per round · " : " · one prize per person, then a 3-day break · ") +
         "<a href=\"how.html#prizes\" style=\"" + green + ";font-weight:800\">how it works →</a></span>";
       note.parentNode.insertBefore(n, note);
     }
@@ -135,8 +161,13 @@
       var p = document.createElement("div");
       p.className = "prelaunch-note";
       p.innerHTML = on
-        ? "🏆 This game has prizes TODAY! The board closes at 8 PM CET." +
-          "<span style=\"display:block;margin-top:.35rem;font-weight:500\">" + (me === POT
+        ? (DAYS > 1
+          ? "🏆 This game counts for the prize round · <b>payout " + whenPay() + "</b> at 8 PM CET." +
+            "<span style=\"display:block;margin-top:.35rem;font-weight:500\">Your <b>best score</b> of the round counts, so a good run today keeps counting. </span>"
+          : "🏆 This game has prizes TODAY! The board closes at 8 PM CET.") +
+          "<span style=\"display:block;margin-top:.35rem;font-weight:500\">" + (HID
+            ? "🙈 This game could be the one with the $PUMP pot tonight — nobody knows yet, it is drawn at 8 PM. If it is: 🥇🥈🥉 the top 3 plus 🎲 2 drawn players win. If not: 🥇 the winner wins $SQUEEZE plus 🎲 1 drawn player."
+            : me === POT
             ? "It has the $PUMP pot today: 🥇🥈🥉 the top 3 win, plus 🎲 2 lucky players drawn from everyone who played 5+ times today."
             : "🥇 the winner wins $SQUEEZE, plus 🎲 1 lucky player drawn from everyone who played 5+ times today." + (POT ? " The $PUMP pot is at " + NAME[POT] + " today." : "")) +
           // 🪪 2026-11-27: de grootste reden dat prijzen misgaan is een niet-verified wallet. Nu is dat één tik
