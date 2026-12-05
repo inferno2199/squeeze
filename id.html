@@ -119,8 +119,9 @@
         H ? (H.neverSold ? ["Holding · 💎 never sold", H.days + " days"] : ["First bought · sold " + H.sold + "×", day(H.since)]) : ["Holding", "—"],
         ["$PUMP rewards", d.rewardsPump == null ? "—" : tok(d.rewardsPump)],
         ["Squad (octopuses)", d.squad == null ? "—" : String(d.squad)],
-        ["Best Hold", d.best && d.best.hold != null ? tok(d.best.hold) : "—"],
-        ["Best Says", d.best && d.best.says != null ? tok(d.best.says) : "—"],
+        // 5 dec 2026: alle vier de spellen, niet alleen Hold en Says (oudere bot = terugval op die twee)
+        ["Best scores", ((d.best && d.best.games) || [{ naam: "Hold", score: d.best && d.best.hold }, { naam: "Says", score: d.best && d.best.says }])
+          .map(function (g) { return g.naam + " " + (g.score != null ? tok(g.score) : "—"); }).join("  ·  ")],
       ];
       if (d.holding && d.holding.burned > 0) stats.push(["🔥 Burned", tok(d.holding.burned)]);
       $("stats").innerHTML = stats.map(function (s) { return '<div class="stat"><span>' + esc(s[0]) + "</span><b>" + esc(s[1]) + "</b></div>"; }).join("");
