@@ -177,7 +177,7 @@
       <p>Everyone gets a <b>tip tank</b>: a small wallet the bot looks after for you, which you fill with what you plan to give away. There is exactly one way out of it, and it cannot be chosen: <b>Cash out</b> always goes to your own verified wallet. Nowhere in the bot is there an address to type — not for you, and not for us.</p>
       <p>🐙 <b>Squeeze tips too.</b> At random moments through the day he drops tokens on somebody who was around in the group. You do not have to do anything for it, and nothing you do makes it more likely. Sometimes he asks for one himself, which is a joke and a hint at the same time: his tank is what he gives away from.</p>
       <p>🍤 <b>You can feed him.</b> Send <b>/tip 10k squeeze</b> and he sends the same value straight back in the other coin — $SQUEEZE for your $PUMP, $PUMP for your $SQUEEZE, at the price of that moment. Real SOL he turns down with a joke: he only tips tokens, so your SOL would never come back out.</p>
-      <p>🔁 And you can <b>swap</b> straight from your tank: <b>/swap 100 pump squeeze</b>, any pair of the three, both ways. You see what you get and what you get at the very least before anything moves, and the result lands back in that same tank.</p>
+      <p id="swapline" hidden style="display:none">🔁 And you can <b>swap</b> straight from your tank: <b>/swap 100 pump squeeze</b>, any pair of the three, both ways. You see what you get and what you get at the very least before anything moves, and the result lands back in that same tank.</p>
       <p class="note">You need a verified Squeeze ID, because the way out has to lead to a wallet that is proven yours. There are small daily limits on tipping, so it stays a pat on the back and not a money pipe — ask <a href="https://t.me/TentaDevbot" target="_blank" rel="noopener">TentaDev</a> for the ones that apply today.</p>
     </div>
 
@@ -243,6 +243,9 @@
       // Telegram-link uit de bot (zelfde als de rest van de site)
       var C = window.SQUEEZE_CONFIG || {};
       fetch((C.WORKER_URL || "https://squeeze-state.inferno2199.workers.dev").replace(/\/$/, "") + "/settings").then(function (r) { return r.json(); }).then(function (d) {
+        // 🔄 swappen zit achter een schakelaar in de bot. Staat hij dicht, dan antwoordt /swap "not open yet" en staat het
+        // commando zelfs niet in het /-menu van de groep - dus mag deze pagina het ook niet aanprijzen. Geen antwoord = niets tonen.
+        if (d && d.swap) { var sw = document.getElementById("swapline"); if (sw) { sw.hidden = false; sw.style.display = ""; } }
         if (d && /^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}$/.test(d.telegram || "")) {
           document.getElementById("tg").href = d.telegram;
           document.querySelectorAll(".tglink").forEach(function (a) { a.href = d.telegram; a.textContent = d.telegram.replace("https://", ""); });
