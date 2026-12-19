@@ -12,9 +12,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Squeeze" />
   <script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });</script>
-  <!-- 🪐 De swap zelf is van Jupiter: hun eigen widget, met hun eigen routes en hun eigen wallet-knop. Wij
-       bouwen die niet na. Zo staat er geen zelfgemaakte handtekening tussen iemands geld en de blockchain. -->
-  <script src="https://plugin.jup.ag/plugin-v1.js" data-preload defer></script>
+  <!-- 🪐 De swap zelf is van Jupiter: hun routes, hun wallet-knop, hun transactie. Wij bouwen die niet na,
+       dus staat er geen zelfgemaakte handtekening tussen iemands geld en de blockchain. Sinds 19 dec sturen
+       we door naar hun eigen pagina in plaats van hun widget in te sluiten; de reden staat bij het koopvak. -->
   <script src="/config.js?v=20261128a"></script>
   <script src="/tabs.js?v=20261129a" defer></script>
   <script src="/install.js?v=20261127a" defer></script>
@@ -31,9 +31,6 @@
     .lead { color: #dfeee2; line-height: 1.5; margin: 0 auto 1.1rem; max-width: 30em; text-shadow: 0 1px 12px rgba(0,0,0,.8); }
     .sub { color: var(--muted); font-size: .9rem; margin: .5rem 0 0; }
     .sub a { color: var(--green); }
-    /* 🪟 het vak waar de widget in komt. Een vaste hoogte is nodig (Jupiter zegt dat zelf), anders klapt hij dicht. */
-    #jupiter-plugin { height: 420px; max-width: 100%; border-radius: 20px; overflow: hidden; background: rgba(4,16,10,.62); border: 1px solid var(--line); }
-    .wacht { display: grid; place-items: center; height: 100%; color: var(--muted); font-weight: 700; padding: 1rem; }
     .go { font: 800 1.05rem var(--font); border: 0; border-radius: 999px; padding: .9rem 1.9rem; background: var(--green); color: #031006; box-shadow: 0 0 30px rgba(124,255,107,.4); display: inline-block; text-decoration: none; }
     .kaart { background: rgba(4,16,10,.62); border: 1px solid var(--line); border-radius: 18px; padding: 1rem 1.1rem; margin: .9rem 0 0; text-align: left; }
     .kaart p { margin: .35rem 0; color: #dfeee2; font-size: .93rem; line-height: 1.5; }
@@ -41,6 +38,10 @@
     .ca { font-family: ui-monospace, monospace; font-size: .8rem; word-break: break-all; color: var(--muted); }
     .kop { font-size: .78rem; letter-spacing: .08em; color: var(--green); font-weight: 800; margin: 0 0 .4rem; }
     .knoppen { text-align: center; margin: .8rem 0 .2rem; }
+    .koopknop { display: block; text-align: center; padding: 1.05rem 1rem; border-radius: 16px; font-weight: 800;
+      font-size: 1.12rem; background: var(--green); color: #04140a; text-decoration: none; margin: .2rem 0 .1rem; }
+    .koopknop:active { transform: scale(.98); }
+    .koopsub { text-align: center; margin: .7rem 0 0; }
     .small-go { font-size: .95rem; padding: .7rem 1.5rem; }
     /* 🤝 29 nov 2026 (wens gebruiker): de drie wallets zijn gelijk. Geen groene knop voor één merk: wie
        Solflare of Backpack gebruikt, hoort niet het gevoel te krijgen dat hij de verkeerde app heeft. */
@@ -65,7 +66,7 @@
            VAN je wallet, en daar werkt alles wel. -->
       <div class="kaart" id="geenwallet" hidden>
         <p class="kop">📱 OPEN THIS IN YOUR WALLET</p>
-        <p>A phone browser can't reach into your wallet, so the swap below has nothing to connect to. Tap your wallet: this same page opens inside it, and there everything works — connect, swap, sign.</p>
+        <p>A phone browser can't reach into your wallet, so Jupiter will have nothing to connect to. Tap your wallet: this same page opens inside it, and from there buying works — connect, swap, sign.</p>
         <div class="wallets">
           <a href="#" id="s-phantom"><span>👻</span>Phantom</a>
           <a href="#" id="s-solflare"><span>🔆</span>Solflare</a>
@@ -74,9 +75,20 @@
         <p class="uitlog">Another wallet? <a href="#" id="s-kopie">Copy the link</a> and paste it in its browser.</p>
       </div>
 
-      <div id="jupiter-plugin"><div class="wacht" id="wacht">Loading the swap…</div></div>
-
-      <p class="sub" id="valt-terug" hidden></p>
+      <!-- 🪐 19 dec 2026: de swap stond hier INGESLOTEN (Jupiter plugin-v1.js). Phantom ging hem
+           blokkeren met "this dApp could be malicious". GEMETEN waarom: de plugin vraagt Jupiter om een
+           legacy-transactie van 1132 bytes, en de limiet is 1232 - dus 100 bytes over. Phantom zet er voor
+           het tekenen zijn eigen Lighthouse-controle bij en die past daar niet in, dus weigert hij. Jupiter
+           vraagt op zijn EIGEN site een v1-transactie (1791 bytes, limiet 4096) en daar is ruimte zat.
+           De plugin heeft geen enkele optie om v1 te vragen (hele lijst nagelopen in hun docs), dus dit is
+           niet aan onze kant te repareren. Daarom nu een knop naar jup.ag: daar werkt het wel.
+           Terugzetten kan zodra Jupiter de plugin op v1 zet - dit blok en het script-tag bovenaan. -->
+      <div class="kaart" id="koopvak">
+        <p class="kop">🪐 SWAP ON JUPITER</p>
+        <p>Jupiter finds the best route and you sign in your own wallet. Opens with <span data-ticker>$SQUEEZE</span> already filled in.</p>
+        <a class="koopknop" id="k-jup" href="https://jup.ag/" target="_blank" rel="noopener">Buy <span data-ticker>$SQUEEZE</span> &rarr;</a>
+        <p class="sub koopsub">Rather buy on the bonding curve? <a id="k-pump" href="https://pump.fun/" target="_blank" rel="noopener">pump.fun</a></p>
+      </div>
 
       <!-- 🟢 29 nov 2026 (wens gebruiker: "nu staat er geen pump.fun meer op de website"): pump.fun hoort
            hier gewoon te staan, altijd zichtbaar en niet pas als vangnet bij een storing. Daar is de coin
@@ -151,17 +163,9 @@
       }
 
       function geenToken() {
-        $("wacht").textContent = "The token isn't live yet — the swap opens the moment it launches.";
+        // ⚠️ niet tegen #wacht praten: dat element hoorde bij de ingesloten widget en is 19 dec weg.
+        $("koopvak").innerHTML = '<p class="kop">⏳ NOT LIVE YET</p><p>The swap opens the moment the token is live.</p>';
         $("lead").textContent = "The swap opens the moment the token is live. Until then: make your octopus and play for prizes.";
-      }
-
-      // 🛟 vangnet: laadt hun widget niet (slecht netwerk, een wallet-browser die het script blokkeert), dan
-      // moet je niet naar een leeg vak staren maar gewoon door kunnen naar Jupiter zelf.
-      function terugval(ca) {
-        var p = $("valt-terug");
-        // de links naar pump.fun en jup.ag staan er sinds 29 nov altijd (hieronder), dus hier niet nog eens
-        p.textContent = "Swap not loading? Use one of the links right below.";
-        p.hidden = false;
       }
 
       (async function () {
@@ -178,27 +182,10 @@
         // een extensie meldt zich soms pas na het laden aan, dus even wachten voor we zeggen dat er niets is
         setTimeout(function () { if (!heeftWallet()) walletElders(ca); }, 1500);
 
-        var klaar = false;
-        function start() {
-          if (klaar || !window.Jupiter || !window.Jupiter.init) return;
-          klaar = true;
-          $("wacht").remove();
-          window.Jupiter.init({
-            displayMode: "integrated",
-            integratedTargetId: "jupiter-plugin",
-            defaultExplorer: "Solscan",
-            formProps: {
-              initialInputMint: SOL,
-              initialOutputMint: ca,
-              fixedMint: ca, // 🔒 je kan alles kiezen om MEE te betalen, maar wat je koopt staat vast
-            },
-          });
-        }
-        // het script heeft "defer", dus het kan al klaar zijn of nog onderweg
-        start();
-        addEventListener("load", start);
-        var t = setInterval(function () { start(); if (klaar) clearInterval(t); }, 400);
-        setTimeout(function () { clearInterval(t); if (!klaar) { $("wacht").textContent = "The swap didn't load."; terugval(ca); } }, 12000);
+        // de twee koopknoppen krijgen het echte adres
+        $("k-jup").href = "https://jup.ag/swap?sell=" + SOL + "&buy=" + ca;
+        $("k-pump").href = "https://pump.fun/coin/" + ca;
+
       })();
     })();
   </script>
