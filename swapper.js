@@ -15,7 +15,9 @@
 
   var ORDER = 'https://api.jup.ag/swap/v2/order';
   var EXECUTE = 'https://api.jup.ag/swap/v2/execute';
+  var HOLDINGS = 'https://ultra-api.jup.ag/holdings/';   // saldo's, dezelfde bron als de rest
   var SOL = 'So11111111111111111111111111111111111111112';
+  var SOL_KEEP = 0.012;      // ⛽ zoveel SOL laat MAX staan: netwerkkosten + de huur van een nieuwe tokenrekening
   var CHAIN = 'solana:mainnet';
   var SLIP_BPS = 300;        // 3% — onze pool is dun (gemeten 8 dec: kopen ~-2,9%), dus krapper weigert te vaak
   var QUOTE_MS = 30000;      // ⏳ een opgave is 30 s geldig. Daarna opnieuw vragen: een oud bedrag beloven is erger
@@ -186,6 +188,37 @@
   var bezig = false;  // ⚠️ nooit twee keer tegelijk versturen
   var CA = '';
   var tikker = null;
+  var HAD = null;     // hoeveel $SQUEEZE je had vóór de swap, om het verschil te kunnen tonen
+
+  // 💰 wat heb je? Zelfde bron als de rest (Jupiter), dus geen tweede partij erbij.
+  // ⚠️ Lukt de meting niet, dan tonen we NIETS. Een gegokte nul leest als een lege wallet.
+  async function saldo() {
+    if (!W) return null;
+    try {
+      var r = await fetch(HOLDINGS + W.address, { headers: { accept: 'application/json' } });
+      if (!r.ok) return null;
+      var d = await r.json();
+      var sol = Number(d.uiAmount);
+      var lijst = (d.tokens || {})[CA] || [];
+      var tok = 0;
+      for (var i = 0; i < lijst.length; i++) tok += Number(lijst[i].uiAmount) || 0;
+      return { sol: isFinite(sol) ? sol : null, tok: tok };
+    } catch (e) { return null; }
+  }
+
+  async function toonSaldo() {
+    var s = await saldo();
+    var el = $('sw-bal-sol');
+    if (!el) return null;
+    if (!s || s.sol == null) { el.textContent = ''; return null; }
+    HAD = s.tok;
+    el.textContent = 'Balance ' + s.sol.toFixed(3);
+    var tk = $('sw-bal-tok');
+    if (tk) tk.textContent = s.tok > 0 ? 'You hold ' + fmtTok(s.tok) : '';
+    var m = $('sw-max');
+    if (m) m.hidden = !(s.sol > SOL_KEEP);
+    return s;
+  }
 
   function zeg(t, slecht) {
     var m = $('sw-msg');
@@ -206,20 +239,23 @@
 
   // 📝 de opgave ophalen. v1 is het hele punt: zonder deze parameter krijg je een legacy-transactie die
   //    tegen de 1232-byte limiet aan zit en waar Phantom zijn eigen controle niet meer bij kan.
+  // ⚠️ ZONDER WALLET WERKT DIT OOK: Jupiter geeft dan de koers maar geen transactie. Daardoor kan iemand
+  //    eerst zien wat hij krijgt en pas daarna verbinden — net als op jup.ag. Een swap die je niets laat
+  //    zien tot je je wallet koppelt, vraagt vertrouwen voordat hij iets gegeven heeft.
   async function opgave() {
     var sol = bedrag();
     if (!sol) { Q = null; schoon(); return; }
-    if (!W) { zeg('Connect your wallet first.'); return; }
     var lam = Math.round(sol * 1e9);
     var u = ORDER + '?inputMint=' + SOL + '&outputMint=' + CA + '&amount=' + lam +
-      '&taker=' + W.address + '&swapMode=ExactIn&slippageBps=' + SLIP_BPS + '&maxSupportedTransactionVersion=1';
-    zeg('Getting the best route…');
+      '&swapMode=ExactIn&slippageBps=' + SLIP_BPS + '&maxSupportedTransactionVersion=1' +
+      (W ? '&taker=' + W.address : '');
+    zeg('Finding the best route…');
     knopUit(true);
     try {
       var r = await fetch(u, { headers: { accept: 'application/json' } });
       var d = await r.json();
-      if (!r.ok || !d.transaction || !d.outAmount) throw new Error(d.error || d.message || 'No route right now');
-      Q = { order: d, at: Date.now() };
+      if (!r.ok || !d.outAmount) throw new Error(d.error || d.message || 'No route right now');
+      Q = { order: d, at: Date.now(), kanKopen: !!d.transaction };
       toon(d);
     } catch (e) {
       Q = null; schoon();
@@ -228,9 +264,11 @@
   }
 
   function schoon() {
-    var o = $('sw-out');
-    if (o) o.hidden = true;
-    knopUit(true, 'Buy $SQUEEZE');
+    var r = $('sw-regels');
+    if (r) r.hidden = true;
+    var g = $('sw-get');
+    if (g) g.textContent = '0.0';
+    knopUit(true, W ? 'Enter an amount' : 'Connect wallet');
     if (tikker) { clearInterval(tikker); tikker = null; }
   }
 
@@ -238,17 +276,20 @@
     var uit = Number(d.outAmount) / 1e6;           // $SQUEEZE heeft 6 decimalen
     var min = Number(d.otherAmountThreshold) / 1e6;
     var impact = Math.abs(Number(d.priceImpactPct || 0) * 100);
-    $('sw-get').textContent = fmtTok(uit) + ' $SQUEEZE';
+    var sol = bedrag() || 1;
+    $('sw-get').textContent = fmtTok(uit);
+    $('sw-koers').textContent = '1 SOL ≈ ' + fmtTok(uit / sol) + ' $SQUEEZE';
     // ⚠️ ALTIJD het minimum erbij: dat is het enige getal dat gegarandeerd is.
-    $('sw-min').textContent = 'You get at least ' + fmtTok(min) + ' (slippage ' + (SLIP_BPS / 100) + '%)';
-    var w = $('sw-impact');
+    $('sw-min').textContent = fmtTok(min);
+    var rij = $('sw-impactrij');
     if (impact >= IMPACT_WARN) {
-      w.textContent = '⚠️ Price impact ' + impact.toFixed(1) + '% — this buy moves the price. Try a smaller amount.';
-      w.hidden = false;
-    } else { w.hidden = true; }
-    $('sw-out').hidden = false;
+      $('sw-impact').textContent = impact.toFixed(1) + '% — try a smaller amount';
+      $('sw-impact').style.color = '#ffb4a8';
+      rij.hidden = false;
+    } else { rij.hidden = true; }
+    $('sw-regels').hidden = false;
     zeg('');
-    knopUit(false, 'Buy $SQUEEZE');
+    knopUit(false, W ? 'Buy $SQUEEZE' : 'Connect wallet to buy');
 
     // ⏳ de opgave verloopt. Een knop die een oud bedrag belooft is erger dan een knop die even niets doet.
     if (tikker) clearInterval(tikker);
@@ -261,7 +302,9 @@
         opgave();
         return;
       }
-      knopUit(false, 'Buy $SQUEEZE  ·  ' + Math.ceil(over / 1000) + 's');
+      // ⚠️ zonder wallet is de aftelling ruis: er valt nog niets te kopen, en 'Buy · 12s' belooft
+      //    een knop die eerst iets heel anders gaat doen.
+      knopUit(false, W ? 'Buy $SQUEEZE  ·  ' + Math.ceil(over / 1000) + 's' : 'Connect wallet to buy');
     }, 1000);
   }
 
@@ -269,10 +312,13 @@
     try {
       W = await pick();
       $('sw-wallet').textContent = W.name + ' · ' + W.address.slice(0, 4) + '…' + W.address.slice(-4);
-      $('sw-connect').hidden = true;
-      $('sw-form').hidden = false;
       zeg('');
-      if (bedrag()) opgave();
+      // het "open dit in je wallet"-blok is uitgepraat zodra er een wallet hangt
+      var g = $('geenwallet');
+      if (g) g.hidden = true;
+      toonSaldo();
+      knopUit(true, 'Enter an amount');
+      if (bedrag()) await opgave();
     } catch (e) {
       if (String(e.message) !== 'Cancelled') zeg(String(e.message || e), true);
     }
@@ -286,11 +332,22 @@
     knopUit(true, 'Check your wallet…');
     zeg('');
     try {
+      var had = HAD;
       var sig = await W.send(unb64(Q.order.transaction), Q.order.requestId);
-      $('sw-form').hidden = true;
+      Array.prototype.forEach.call(document.querySelectorAll('#koopvak .sw-vak, #koopvak .sw-pijl, #sw-regels, #sw-go, #sw-msg'),
+        function (el) { el.hidden = true; });
       $('sw-done').hidden = false;
       $('sw-sig').href = 'https://solscan.io/tx/' + sig;
       Q = null;
+      // 💰 even wachten tot de blockchain het weet, dan het nieuwe saldo tonen. Lukt dat niet, dan
+      //    blijft de regel leeg: de koop is gelukt, dat staat er al, en een gegokt getal helpt niemand.
+      setTimeout(async function () {
+        var s = await toonSaldo();
+        if (!s) return;
+        var erbij = had != null && s.tok > had ? s.tok - had : null;
+        $('sw-nu').textContent = (erbij ? '+' + fmtTok(erbij) + ' $SQUEEZE · ' : '') +
+          'you now hold ' + fmtTok(s.tok) + ' $SQUEEZE';
+      }, 2500);
     } catch (e) {
       var m = String((e && e.message) || e);
       zeg(/reject|cancel|denied/i.test(m) ? 'You cancelled it in your wallet — nothing happened.' : m, true);
@@ -304,8 +361,17 @@
   window.SqueezeSwap = function (ca) {
     CA = String(ca || '');
     if (!CA) return;
-    $('sw-connect').onclick = verbind;
-    $('sw-go').onclick = koop;
+    // één knop, twee rollen: zonder wallet verbindt hij, daarna koopt hij. Twee knoppen naast elkaar
+    // waarvan er altijd één niets doet, is precies het rommelige dat we hier niet willen.
+    $('sw-go').onclick = function () { return W ? koop() : verbind(); };
+    $('sw-weer').onclick = function (e) {
+      e.preventDefault();
+      $('sw-done').hidden = true;
+      Array.prototype.forEach.call(document.querySelectorAll('#koopvak .sw-vak, #koopvak .sw-pijl, #sw-go, #sw-msg'),
+        function (el) { el.hidden = false; });
+      $('sw-amount').value = '';
+      schoon(); toonSaldo();
+    };
     var t = null;
     $('sw-amount').addEventListener('input', function () {
       clearTimeout(t); schoon();
@@ -314,5 +380,15 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-sol]'), function (b) {
       b.onclick = function () { $('sw-amount').value = b.getAttribute('data-sol'); schoon(); opgave(); };
     });
+    // ⛽ MAX laat SOL_KEEP staan: zonder SOL kan je daarna geen enkele transactie meer betalen,
+    //    en een nieuwe tokenrekening kost ook nog huur. Alles wegswappen is geen dienst.
+    $('sw-max').onclick = async function () {
+      var s = await saldo();
+      if (!s || s.sol == null) return zeg('I cannot read your balance right now.', true);
+      var kan = Math.floor((s.sol - SOL_KEEP) * 1000) / 1000;
+      if (!(kan > 0)) return zeg('Not enough SOL left after network fees.', true);
+      $('sw-amount').value = String(kan);
+      schoon(); opgave();
+    };
   };
 })();
