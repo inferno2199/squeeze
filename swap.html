@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Buy $SQUEEZE · Squeeze</title>
-  <meta name="description" content="Swap SOL for $SQUEEZE right here, straight from your own wallet. Powered by Jupiter." />
+  <title>Buy or sell $SQUEEZE · Squeeze</title>
+  <meta name="description" content="Swap between SOL, $PUMP and $SQUEEZE right here, straight from your own wallet. Powered by Jupiter." />
   <meta name="theme-color" content="#143a37" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
@@ -16,7 +16,7 @@
        dus staat er geen zelfgemaakte handtekening tussen iemands geld en de blockchain. Sinds 19 dec sturen
        we door naar hun eigen pagina in plaats van hun widget in te sluiten; de reden staat bij het koopvak. -->
   <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.3/lib/index.iife.min.js" defer></script>
-  <script src="/swapper.js?v=20261219d" defer></script>
+  <script src="/swapper.js?v=20261219f" defer></script>
   <script src="/config.js?v=20261128a"></script>
   <script src="/tabs.js?v=20261129a" defer></script>
   <script src="/install.js?v=20261127a" defer></script>
@@ -47,6 +47,22 @@
     .koopknop[disabled] { opacity: .4; cursor: default; }
     [hidden] { display: none !important; }
     .koopsub { text-align: center; margin: .9rem 0 0; font-size: .82rem; }
+
+    /* 🪐 de muntkiezer: de badge is een knop, en daaronder klapt een lijstje open. */
+    .sw-badge[data-kies] { cursor: pointer; border: 0; font: inherit; }
+    .sw-badge[data-kies]::after { content: "\25BE"; font-size: .7em; opacity: .6; margin-left: .1rem; }
+    .sw-kiesvak { position: relative; }
+    .sw-lijst { position: absolute; right: 0; top: calc(100% + .35rem); z-index: 5; background: #061a0f;
+      border: 1px solid var(--line); border-radius: 12px; padding: .3rem; min-width: 10.5rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+    .sw-lijst button { display: flex; align-items: center; gap: .45rem; width: 100%; background: none; border: 0;
+      color: var(--text); font: 700 .9rem var(--font); padding: .5rem .55rem; border-radius: 8px; cursor: pointer; text-align: left; }
+    .sw-lijst button:hover { background: rgba(124,255,107,.1); }
+    .sw-lijst button[disabled] { opacity: .35; cursor: default; }
+    .sw-lijst .sw-ico { width: 1.1rem; height: 1.1rem; }
+    .sw-pijl button { background: #061a0f; border: 1px solid var(--line); color: var(--green); cursor: pointer;
+      width: 2rem; height: 2rem; border-radius: 999px; font-size: 1rem; line-height: 1; padding: 0; }
+    .sw-pijl button:hover { background: rgba(124,255,107,.12); }
 
     /* 🪐 de swap zelf: twee vakken met een pijl ertussen, zoals elke swap die mensen kennen. */
     .swapbox { background: rgba(4,16,10,.72); border: 1px solid var(--line); border-radius: 20px;
@@ -106,11 +122,12 @@
   </style>
 </head>
 <body class="play">
+  <div class="seabg" aria-hidden="true"></div>
   <div class="mwrap">
     <div class="min">
       <a class="back" href="index.html">← Squeeze</a>
-      <h1>Buy <span data-ticker>$SQUEEZE</span></h1>
-      <p class="lead" id="lead">Swap SOL for <span data-ticker>$SQUEEZE</span> straight from your own wallet. Jupiter finds the best route — we add no fee of our own.</p>
+      <h1>Buy or sell <span data-ticker>$SQUEEZE</span></h1>
+      <p class="lead" id="lead">Swap between SOL, $PUMP and <span data-ticker>$SQUEEZE</span> — either way — straight from your own wallet. Jupiter finds the best route and we add no fee of our own.</p>
 
       <!-- 🎄 de kerstactie: hier staat iemand met zijn vinger op de koopknop, dus dit is de
            plek waar het verschil maakt dat zijn koop deze week gratis tokens oplevert. -->
@@ -122,22 +139,18 @@
           <div class="sw-label"><span>You pay</span><span id="sw-bal-sol"></span></div>
           <div class="sw-in">
             <input id="sw-amount" type="text" inputmode="decimal" placeholder="0.0" autocomplete="off" />
-            <span class="sw-badge"><span class="sw-ico"><svg viewBox="0 0 397 311" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs><path fill="url(#sg)" d="M64 237h300c5 0 8 6 4 10l-59 59c-2 2-5 4-8 4H1c-5 0-8-6-4-10l59-59c2-2 5-4 8-4z"/><path fill="url(#sg)" d="M64 0h300c5 0 8 6 4 10l-59 59c-2 2-5 4-8 4H1c-5 0-8-6-4-10L56 4c2-2 5-4 8-4z"/><path fill="url(#sg)" d="M333 118H33c-5 0-8 6-4 10l59 59c2 2 5 4 8 4h300c5 0 8-6 4-10l-59-59c-2-2-5-4-8-4z"/></svg></span>SOL</span>
+            <span class="sw-kiesvak"><button class="sw-badge" data-kies="van" id="sw-van" type="button"></button></span>
           </div>
-          <div class="sw-snel">
-            <button data-sol="0.1">0.1</button><button data-sol="0.25">0.25</button>
-            <button data-sol="0.5">0.5</button><button data-sol="1">1</button>
-            <button id="sw-max" hidden>MAX</button>
-          </div>
+          <div class="sw-snel" id="sw-snel"></div>
         </div>
 
-        <div class="sw-pijl" aria-hidden="true">↓</div>
+        <div class="sw-pijl"><button id="sw-flip" type="button" title="Swap the other way" aria-label="Swap the other way">⇅</button></div>
 
         <div class="sw-vak">
           <div class="sw-label"><span>You receive</span><span id="sw-bal-tok"></span></div>
           <div class="sw-in">
             <span class="sw-uit" id="sw-get">0.0</span>
-            <span class="sw-badge"><span class="sw-ico"><img src="assets/icon.png" alt="" /></span><span data-ticker>$SQUEEZE</span></span>
+            <span class="sw-kiesvak"><button class="sw-badge" data-kies="naar" id="sw-naar" type="button"></button></span>
           </div>
         </div>
 
