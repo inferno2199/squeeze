@@ -16,7 +16,7 @@
        dus staat er geen zelfgemaakte handtekening tussen iemands geld en de blockchain. Sinds 19 dec sturen
        we door naar hun eigen pagina in plaats van hun widget in te sluiten; de reden staat bij het koopvak. -->
   <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.3/lib/index.iife.min.js" defer></script>
-  <script src="/swapper.js?v=20261219f" defer></script>
+  <script src="/swapper.js?v=20261220a" defer></script>
   <script src="/config.js?v=20261128a"></script>
   <script src="/tabs.js?v=20261129a" defer></script>
   <script src="/install.js?v=20261127a" defer></script>
@@ -65,13 +65,14 @@
     .sw-pijl button:hover { background: rgba(124,255,107,.12); }
 
     /* 🪐 de swap zelf: twee vakken met een pijl ertussen, zoals elke swap die mensen kennen. */
-    .swapbox { background: rgba(4,16,10,.72); border: 1px solid var(--line); border-radius: 20px;
-      padding: 1rem 1rem 1.1rem; margin: .9rem 0 0; text-align: left; }
+    .swapbox { padding: .4rem 0 0; margin: .9rem 0 0; text-align: left; }
     .sw-kop { display: flex; justify-content: space-between; align-items: center; margin: 0 .15rem .6rem; }
     .sw-kop span:first-child { font: 800 1.05rem var(--font); }
     .sw-slip { font-size: .72rem; color: var(--muted); background: rgba(255,255,255,.05);
       border-radius: 999px; padding: .25rem .6rem; }
-    .sw-vak { background: rgba(0,0,0,.4); border: 1px solid rgba(124,255,107,.12); border-radius: 15px; padding: .7rem .8rem .75rem; }
+    .sw-vak { background: rgba(0,0,0,.28); border-radius: 15px; padding: .7rem .8rem .75rem; }
+    /* 💵 wat het waard is, klein en grijs onder het bedrag. Leeg = we kennen de koers niet. */
+    .sw-usd { font-size: .78rem; color: var(--muted); min-height: 1.05em; margin: .15rem .05rem 0; }
     .sw-label { display: flex; justify-content: space-between; font-size: .76rem; color: var(--muted); margin: 0 0 .3rem; }
     .sw-in { display: flex; align-items: center; gap: .6rem; }
     .sw-in input { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); padding: 0;
@@ -141,6 +142,7 @@
             <input id="sw-amount" type="text" inputmode="decimal" placeholder="0.0" autocomplete="off" />
             <span class="sw-kiesvak"><button class="sw-badge" data-kies="van" id="sw-van" type="button"></button></span>
           </div>
+          <div class="sw-usd" id="sw-usd-van"></div>
           <div class="sw-snel" id="sw-snel"></div>
         </div>
 
@@ -152,6 +154,7 @@
             <span class="sw-uit" id="sw-get">0.0</span>
             <span class="sw-kiesvak"><button class="sw-badge" data-kies="naar" id="sw-naar" type="button"></button></span>
           </div>
+          <div class="sw-usd" id="sw-usd-naar"></div>
         </div>
 
         <div class="sw-regels" id="sw-regels" hidden>

@@ -16,6 +16,7 @@
   var ORDER = 'https://api.jup.ag/swap/v2/order';
   var EXECUTE = 'https://api.jup.ag/swap/v2/execute';
   var HOLDINGS = 'https://ultra-api.jup.ag/holdings/';   // saldo's, dezelfde bron als de rest
+  var PRIJZEN = 'https://lite-api.jup.ag/price/v3?ids='; // 💵 wat is het waard in dollars
   var SOL = 'So11111111111111111111111111111111111111112';
   var SOL_KEEP = 0.012;      // ⛽ zoveel SOL laat MAX staan: netwerkkosten + de huur van een nieuwe tokenrekening
   var CHAIN = 'solana:mainnet';
@@ -209,6 +210,41 @@
   var BAL = null;     // het laatst gemeten saldo per munt
 
   var M = function (k) { return MUNTEN[k]; };
+
+  // 💵 20 dec 2026 (wens gebruiker: "we zouden ook de dollars moeten weten"): bij elk bedrag wat het
+  //    waard is. Zonder dat moet iedereen zelf rekenen wat 0,25 SOL nou eigenlijk is.
+  // ⚠️ GEEN koers = GEEN bedrag. Nooit "$0.00" onder een vak waar echt geld in gaat - dat leest als
+  //    een kapotte swap of, erger, als gratis (les van usdBtn in het bot-menu).
+  var PX = {};        // mint -> dollarprijs
+  var pxAt = 0;
+  async function haalPrijzen() {
+    if (Date.now() - pxAt < 60000) return;   // hoogstens een keer per minuut
+    var ids = ORDE.map(function (k) { return M(k).mint; }).filter(Boolean);
+    if (!ids.length) return;
+    try {
+      var r = await fetch(PRIJZEN + ids.join(','), { headers: { accept: 'application/json' } });
+      if (!r.ok) return;
+      var d = await r.json();
+      var nieuw = {};
+      for (var mint in d) if (d[mint] && isFinite(d[mint].usdPrice)) nieuw[mint] = Number(d[mint].usdPrice);
+      // ⚠️ alleen vervangen als er ECHT iets in zit: een leeg antwoord mag de bedragen niet laten verdwijnen
+      if (Object.keys(nieuw).length) { PX = nieuw; pxAt = Date.now(); }
+    } catch (e) { /* stil: zonder koers tonen we gewoon geen bedrag */ }
+  }
+  // het dollarbedrag van `n` munten, of een lege string als we het niet weten
+  function usd(n, k) {
+    var p = PX[M(k).mint];
+    if (!isFinite(n) || n <= 0 || !isFinite(p) || p <= 0) return '';
+    var v = n * p;
+    if (v < 0.01) return '<$0.01';
+    return '$' + (v < 1000 ? v.toFixed(2) : Math.round(v).toLocaleString('en-US'));
+  }
+  // de twee regeltjes onder de bedragen bijwerken (betaalt + ontvangt)
+  function toonUsd(uit) {
+    var a = $('sw-usd-van'), b = $('sw-usd-naar');
+    if (a) a.textContent = usd(bedrag(), van);
+    if (b) b.textContent = uit != null ? usd(uit, naar) : '';
+  }
   // 💱 bedragen tonen: SOL in kommagetallen, tokens in 10k/1.2M. Eén functie, zodat geen twee plekken
   //    hetzelfde getal anders kunnen schrijven.
   function fmtVan(n, k) {
@@ -382,6 +418,7 @@
     var g = $('sw-get');
     if (g) g.textContent = '0.0';
     knopUit(true, W ? 'Enter an amount' : 'Connect wallet');
+    toonUsd(null);
     if (tikker) { clearInterval(tikker); tikker = null; }
   }
 
@@ -407,6 +444,7 @@
       $('sw-impact').style.color = '#ffb4a8';
       rij.hidden = false;
     } else { rij.hidden = true; }
+    toonUsd(uit);
     $('sw-regels').hidden = false;
     zeg('');
     knopUit(false, W ? koopTekst() : 'Connect wallet to swap');
@@ -487,6 +525,7 @@
     if (!CA) return;
     MUNTEN.sqz.mint = CA;
     tekenKiezer();
+    haalPrijzen();   // 💵 vast ophalen, zodat het dollarbedrag er meteen staat bij het eerste cijfer
     // één knop, twee rollen: zonder wallet verbindt hij, daarna swapt hij. Twee knoppen naast elkaar
     // waarvan er altijd één niets doet, is precies het rommelige dat we hier niet willen.
     $('sw-go').onclick = function () { return W ? koop() : verbind(); };
@@ -505,6 +544,7 @@
     var t = null;
     $('sw-amount').addEventListener('input', function () {
       clearTimeout(t); schoon();
+      haalPrijzen().then(function () { toonUsd(null); });  // het bedrag dat JIJ betaalt kan meteen
       t = setTimeout(opgave, 450);     // niet bij elke toetsaanslag een route opvragen
     });
   };
