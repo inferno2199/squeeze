@@ -90,12 +90,13 @@
         <li>No presale, no hidden wallets. At the launch there was only the dev buy: 20% of the supply, split like this:</li>
       </ul>
       <div class="split">
-        <div><b>5%</b>🫧 Hold game prizes</div>
-        <div><b>5%</b>🧠 Says game prizes</div>
-        <div><b>5%</b>🔥 Burn wallet</div>
-        <div><b>2.5%</b>👤 Dev wallet</div>
-        <div><b>2.5%</b>🔒 Team wallet<br><small>locked, unlocks monthly</small></div>
+        <div><b>5%</b>🫧 Hold game prizes<br><small class="now" data-now="hold"></small></div>
+        <div><b>5%</b>🧠 Says game prizes<br><small class="now" data-now="says"></small></div>
+        <div><b>5%</b>🔥 Burn wallet<br><small class="now" data-now="burn"></small></div>
+        <div><b>2.5%</b>👤 Dev wallet<br><small class="now" data-now="dev"></small></div>
+        <div><b>2.5%</b>🔒 Team wallet<br><small>locked until Nov 2027</small></div>
       </div>
+      <p class="note" id="burnline" hidden></p>
       <p class="note">Every wallet is public: type <b>/wallets</b> in the Telegram group, or check them yourself on Solscan.</p>
     </div>
 
@@ -251,6 +252,32 @@
         if (d && /^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}$/.test(d.telegram || "")) {
           document.getElementById("tg").href = d.telegram;
           document.querySelectorAll(".tglink").forEach(function (a) { a.href = d.telegram; a.textContent = d.telegram.replace("https://", ""); });
+        }
+      }).catch(function () {});
+
+      // 📊 DE STAND VAN NU onder de verdeling van de launchdag (wens eigenaar 20 dec 2026). De
+      // percentages hierboven zijn geschiedenis en veranderen nooit; dit is wat er vandaag van over is.
+      // ⚠️ Niets gemeten = die regel blijft LEEG. Een gegokte nul onder een wallet leest als
+      //    "leeggehaald", en dat is precies het omgekeerde van wat dit blok moet laten zien.
+      var W = (C.WORKER_URL || "https://squeeze-state.inferno2199.workers.dev").replace(/\/$/, "");
+      fetch(W + "/tg/supply").then(function (r) { return r.json(); }).then(function (s) {
+        if (!s) return;
+        var num = function (v) { return typeof v === "number" && isFinite(v) && v >= 0 ? v : null; };
+        var zet = function (naam, tekst) {
+          var n = document.querySelector('[data-now="' + naam + '"]');
+          if (n && tekst) n.textContent = tekst;
+        };
+        // de prijzen-wallets worden nooit verkocht: hun saldo is bewijs, geen restje
+        if (num(s.holdPct) !== null) zet("hold", "now " + s.holdPct + "% · never sold");
+        if (num(s.saysPct) !== null) zet("says", "now " + s.saysPct + "% · never sold");
+        if (num(s.devPct) !== null) zet("dev", "still " + s.devPct + "% · never sold");
+        if (num(s.burnedPct) !== null) {
+          zet("burn", s.burnedPct + "% burned so far");
+          var b = document.getElementById("burnline");
+          if (b) {
+            b.textContent = "🔥 " + s.burnedPct + "% of the whole supply is burned and gone for good — more than the 5% that was set aside for it, because the burn wallet buys back and burns again.";
+            b.hidden = false;
+          }
         }
       }).catch(function () {});
     })();
