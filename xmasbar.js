@@ -69,6 +69,25 @@
     var nu = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
     var bezig = nu >= x.from && nu <= x.until;
     var voorbij = nu > x.until;
+
+    // 🎁 DE VERRASSINGSDAG. `surprise` komt alleen mee OP de dag zelf, dus er valt vooraf niets uit
+    //    af te leiden - de datum gaat nooit naar buiten. Wat er die dag gebeurt staat hier dan ook NIET:
+    //    geen bedrag, geen SOL, geen uitleg. Alleen dat het er is, en dat je het zelf moet ontdekken.
+    if (x.surprise) {
+      var feest =
+        '<h3>🎁 Something big is happening today</h3>' +
+        '<p class="when">Christmas day · one day only</p>' +
+        '<ul><li>🎄 Every buy today comes with a surprise. We are not saying what it is.</li>' +
+        '<li>🎁 Buy and find out for yourself — it lands straight in your wallet</li></ul>' +
+        (opKoopPagina ? "" : '<a class="go" href="swap.html">Find out — buy $SQUEEZE</a>');
+      for (var k = 0; k < slots.length; k++) {
+        var f = document.createElement("div");
+        f.className = "sqz-xmas";
+        f.innerHTML = feest;
+        slots[k].appendChild(f);
+      }
+      return;
+    }
     if (voorbij) return;                       // de week is om: niets meer beloven
 
     var html =
