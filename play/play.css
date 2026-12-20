@@ -24,6 +24,12 @@ body {
   inset: 0;
   z-index: 0;
   background: #030604 url("../assets/sea.jpg") center 45% / cover no-repeat;
+  /* ⚠️ 20 dec 2026: make.html en me.html gebruiken hier een <canvas> in plaats van een <div>, en
+     een canvas is een replaced element: `inset: 0` rekt hem NIET uit, hij houdt zijn eigen 300x150.
+     Daardoor stopte de zee daar na 150 pixels en was de rest van de pagina zwart. style.css heeft bij
+     #sea precies deze twee regels, play.css miste ze. */
+  width: 100%;
+  height: 100%;
 }
 .seabg::after {
   content: "";
