@@ -77,9 +77,11 @@
       var feest =
         '<h3>🎁 Something big is happening today</h3>' +
         '<p class="when">Christmas day · one day only</p>' +
-        '<ul><li>🎄 Every buy today comes with a surprise. We are not saying what it is.</li>' +
-        '<li>🎁 Buy and find out for yourself — it lands straight in your wallet</li></ul>' +
-        (opKoopPagina ? "" : '<a class="go" href="swap.html">Find out — buy $SQUEEZE</a>');
+        '<ul><li>🎄 Something is going on in the reef today. We are not saying what it is.</li>' +
+        '<li>👀 Figure it out yourself</li></ul>' +
+        // 🎁 geen woord over kopen (wens eigenaar): wie het verklapt haalt de verrassing eruit.
+        //    De knop stuurt je wèl naar de koop-pagina - dat is de plek, niet de uitleg.
+        (opKoopPagina ? "" : '<a class="go" href="swap.html">Find out 👀</a>');
       for (var k = 0; k < slots.length; k++) {
         var f = document.createElement("div");
         f.className = "sqz-xmas";
