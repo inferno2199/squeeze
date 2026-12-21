@@ -116,10 +116,15 @@
       // ⏳ 21 dec 2026: de pot gaat per uur open. Zonder deze regel leest "op is op" als "te laat",
       //    terwijl er elk uur weer wat bijkomt - precies wat iemand die 's middags kijkt moet weten.
       (x.perHour ? "<li>⏳ The pot opens bit by bit through the day — if this hour is gone, more comes back next hour</li>" : "") +
-      // 🚪 21 dec 2026: dezelfde twee regels als in de groep, en om dezelfde reden allebei zonder
-      //    getal. De bot stuurt alleen een ja/nee mee (`fresh`, `sellOut`); staat een rem uit, dan
-      //    verdwijnt zijn regel ook hier — de site belooft nooit iets dat de bot niet doet.
-      (x.fresh ? "<li>🆕 Brand-new wallets don't qualify — use the wallet you already have</li>" : "") +
+      // 🚪 21 dec 2026: wat de bot afdwingt, zonder getal. De bot stuurt alleen een ja/nee mee
+      //    (`sellOut`); staat die rem uit, dan verdwijnt zijn regel ook hier — de site belooft nooit
+      //    iets dat de bot niet doet.
+      // ⚠️ DE WALLET-REGELS STAAN HIER MET OPZET NIET MEER (keuze eigenaar, 21 dec, nadat de eerste
+      //    nacht door een wallet-fabriek werd leeggetrokken). Er waren er twee: een eis aan de
+      //    leeftijd en een kleinere drop voor een wallet die weken stil lag. Allebei stonden ze er
+      //    zonder getal, maar zelfs DAT er een wallet-eis is, is voor een farmer een aanwijzing: dan
+      //    weet hij dat hij zijn wallets vooruit moet klaarzetten in plaats van ze vers te maken.
+      //    De bot dwingt ze gewoon af; een echte koper merkt er niets van.
       (x.sellOut ? "<li>🚪 Sell during the drop and you're out of it — hold your tokens</li>" : "") +
       "</ul>" +
       // 🛒 op de koop-pagina zelf geen knop: het koopvak staat er direct onder, en een knop die je
