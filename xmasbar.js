@@ -39,7 +39,11 @@
     ".sqz-xmas a.go{display:block;text-align:center;padding:.7rem 1.1rem;border-radius:12px;background:var(--green,#7cff6b);" +
     "color:#052b07;font:800 1rem ui-rounded,system-ui,sans-serif;text-decoration:none}" +
     ".sqz-xmas a.go:hover{filter:brightness(1.08)}" +
-    ".sqz-xmas .ps{margin:.55rem 0 0;font:600 .8rem ui-rounded,system-ui,sans-serif;color:#cfe9d2;text-align:center}";
+    ".sqz-xmas .ps{margin:.55rem 0 0;font:600 .8rem ui-rounded,system-ui,sans-serif;color:#cfe9d2;text-align:center}" +
+    // 🪙 de lege-pot-regel: zelfde familie als de rest, iets warmer zodat je hem meteen ziet, maar
+    //    zonder kader — die zijn hier bewust overal weg (wens eigenaar, 20 dec).
+    ".sqz-xmas .leegpot{margin:0 0 .6rem;padding:.5rem .7rem;border-radius:10px;" +
+    "background:rgba(255,196,84,.14);font:600 .88rem ui-rounded,system-ui,sans-serif;color:#ffd79a;line-height:1.4}";
   document.head.appendChild(css);
 
   // 🔢 zelfde schrijfwijze als fmtTok in de bot: 50k, 500k, 1M. Twee plekken die hetzelfde getal
@@ -92,20 +96,37 @@
     }
     if (voorbij) return;                       // de week is om: niets meer beloven
 
+    // 🪙 21 dec 2026 (wens eigenaar): is de dagpot op, dan zegt de site dat. "Live now" boven een
+    //    actie waar niets meer te halen valt, is een belofte die niet klopt — en wie dan koopt en
+    //    niets krijgt, denkt dat het stuk is. De bot stuurt alleen een ja/nee; het bedrag van de pot
+    //    staat nergens publiek en hoort daar ook niet te komen.
+    var leeg = bezig && x.gone === true;
     var html =
       '<h3>🎄 Christmas drop</h3>' +
-      '<p class="when">' + (bezig ? "Live now · " : "") + periode(x.from, x.until) + "</p>" +
+      '<p class="when">' + (leeg ? "Today's pot is gone · " : bezig ? "Live now · " : "") +
+      periode(x.from, x.until) + "</p>" +
+      (leeg ? '<p class="leegpot">🪙 <b>Today\u2019s drop is all gone.</b> A fresh pot opens at ' +
+        "midnight CET — these are the rules for tomorrow:</p>" : "") +
       "<ul>" +
       "<li>🎁 Every buy of <b>" + x.minSol + " SOL or more</b> gets <b>" + tok(x.lo) + "–" + tok(x.hi) +
       " $SQUEEZE</b> free on top</li>" +
       "<li>🥚 With a Squeeze Squad NFT: <b>" + tok(x.nftLo) + "–" + tok(x.nftHi) + "</b></li>" +
       "<li>🪙 It lands straight in the wallet you bought with — nothing to claim</li>" +
       "<li>📅 One per wallet per day · each day has its own pot</li>" +
+      // 🚪 21 dec 2026: dezelfde twee regels als in de groep, en om dezelfde reden allebei zonder
+      //    getal. De bot stuurt alleen een ja/nee mee (`fresh`, `sellOut`); staat een rem uit, dan
+      //    verdwijnt zijn regel ook hier — de site belooft nooit iets dat de bot niet doet.
+      (x.fresh ? "<li>🆕 Brand-new wallets don't qualify — use the wallet you already have</li>" : "") +
+      (x.sellOut ? "<li>🚪 Sell during the drop and you're out of it — hold your tokens</li>" : "") +
       "</ul>" +
       // 🛒 op de koop-pagina zelf geen knop: het koopvak staat er direct onder, en een knop die je
       //    stuurt naar de pagina waar je al bent, laat de bezoeker twijfelen of hij goed zit.
+      // ⚠️ met een lege pot mag de knop geen drop meer BELOVEN ("get yours"): die krijg je vandaag
+      //    niet meer. Kopen kan natuurlijk gewoon, dus de knop blijft staan — alleen eerlijker.
       (opKoopPagina ? "" :
-        '<a class="go" href="swap.html">' + (bezig ? "Buy $SQUEEZE and get yours" : "Get ready — buy $SQUEEZE") + "</a>") +
+        '<a class="go" href="swap.html">' +
+        (leeg ? "Buy $SQUEEZE anyway" : bezig ? "Buy $SQUEEZE and get yours" : "Get ready — buy $SQUEEZE") +
+        "</a>") +
       '<p class="ps">' + SURPRISE + "</p>";
 
     for (var i = 0; i < slots.length; i++) {
