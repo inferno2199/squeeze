@@ -113,9 +113,9 @@
       "<li>🥚 With a Squeeze Squad NFT: <b>" + tok(x.nftLo) + "–" + tok(x.nftHi) + "</b></li>" +
       "<li>🪙 It lands straight in the wallet you bought with — nothing to claim</li>" +
       "<li>📅 One per wallet per day · each day has its own pot</li>" +
-      // ⏳ 21 dec 2026: de pot gaat per uur open. Zonder deze regel leest "op is op" als "te laat",
-      //    terwijl er elk uur weer wat bijkomt - precies wat iemand die 's middags kijkt moet weten.
-      (x.perHour ? "<li>⏳ The pot opens bit by bit through the day — if this hour is gone, more comes back next hour</li>" : "") +
+      // ⏳ 22 dec 2026: hier stond "The pot opens bit by bit through the day". Eruit samen met de
+      //    groepspost: die zin stelt een late bezoeker gerust, maar vertelt ook hoe je de pot leegvist.
+      //    De vlag `perHour` komt sindsdien niet eens meer uit /settings.
       // 🚪 21 dec 2026: wat de bot afdwingt, zonder getal. De bot stuurt alleen een ja/nee mee
       //    (`sellOut`); staat die rem uit, dan verdwijnt zijn regel ook hier — de site belooft nooit
       //    iets dat de bot niet doet.
