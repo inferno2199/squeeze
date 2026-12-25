@@ -146,11 +146,15 @@
         <li><b>🔄 All four games pay, every round.</b> You play every day and the boards close at 8 PM CET, but the winners are picked on the payout day of the round, and your best score of those days counts. One of the four has the $PUMP pot and it rotates, so every game gets its turn. <b>/games</b> and <b>/pool</b> in the group say when the next payout is. This page never names a number of days: that is a button the Chief can change.</li>
         <li><b>💰 What you win.</b> The game with the $PUMP pot that day pays 40/25/15/10/10% of the pool. The other three pay <b>$SQUEEZE</b>, and that prize follows the trading volume: the prize wallet pays from the holder rewards the coin earns, so the busier the chart, the bigger the prizes.</li>
         <li><b>🥇 + 🎲 Who wins.</b> The game with the $PUMP pot pays the top 3 of the board at <span class="tz">8:00 PM CET</span> plus 2 lucky players drawn from everyone who played it 5+ times that day. The other three pay the winner plus 1 drawn player. So you can win without the highest score. The draw uses a Solana block hash from after 8 PM, so nobody can know it in advance.</li>
-        <li><b>✅ To win.</b> Your wallet has to be verified — the same one you play with — and there are two ways. <b>No Telegram?</b> Open the <a href="me.html">Me</a> page, sign in with your wallet and tap once; your X account then needs to be 30+ days old with 10+ followers. <b>On Telegram?</b> Send <b>/id</b> to the bot, verify, and be in the group; then 7 days on X is enough. No NFT needed to win. Everyone gets 5 free plays per game per day; Squeeze NFT holders play unlimited.</li>
+        <li><b>✅ To win.</b> Your wallet has to be verified — the same one you play with — and there are two ways. <b>No Telegram?</b> Open the <a href="me.html">Me</a> page, sign in with your wallet and tap once; your X account then needs to be 30+ days old with 10+ followers. <b>On Telegram?</b> Send <b>/id</b> to the bot, verify, and be in the group; then 7 days on X is enough. No NFT needed to win.<span data-gate-note></span> Everyone gets 5 free plays per game per day; Squeeze NFT holders play unlimited.</li>
         <li><b>🤝 Fair for everyone.</b> One prize per person per day, then a 3-day break before you can win again. More accounts count as one person: the bot checks the winners' wallets, and accounts that are clearly the same person win only once (the best placed one), then all of them have the 3-day break. Friends who send each other SOL can both still win; that prize is just paid at 12:00 noon CET after a quick check.</li>
         <li><b>🐦 Claim it.</b> Winners get a DM from @SqueezeOctoBot with a short text and a code. Post it on X from the X name you played with (account 30+ days old, 10+ followers) and send the link to the bot before 12:00 noon CET the next day. The bot checks it and sends the prize to your wallet, and the Squad raids your post. Not claimed in time = the prize goes back into the pot for the next winners.</li>
       </ul>
     </div>
+
+    <!-- 🚪 de eisen om iets te kunnen winnen (25 dec): staan er alleen als de Chief de poort
+         aanzet. gate.js haalt ze live uit de bot, dus geen enkel getal staat hier vast. -->
+    <div data-gate></div>
 
     <h2 class="h2" id="octo">🎨 Your own octopus</h2>
     <div class="card">
@@ -286,5 +290,6 @@
   <script src="life.js?v=20261125a" defer></script>
 <!-- Cloudflare Web Analytics (bezoekers tellen, geen cookies) --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b6397ad9cae4dcbad3dac16b14a5b70"}'></script><!-- End Cloudflare Web Analytics -->
   <script src="door.js?v=20261214a" defer></script>
+  <script src="gate.js?v=20261225a" defer></script>
 </body>
 </html>
