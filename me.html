@@ -126,12 +126,16 @@
       </div>
       <!-- 🪐 2026-11-28: kopen zonder de app uit te springen. In een wallet-browser kan je hier meteen tekenen.
            👥 29 nov: de Squad-knop onderaan is Swap geworden, dus de weg naar de groep staat hier. Je hoeft er
-           niet in te zitten om te kunnen winnen, dus het is een uitnodiging en geen voorwaarde. -->
+           niet in te zitten om te kunnen winnen, dus het is een uitnodiging
+           en geen voorwaarde. 🚪 25 dec: TENZIJ de poort aanstaat - dan is in de groep zitten WÉL een
+           eis. Het blok onderaan leest dat live uit de bot, dus deze regel is nooit het hele verhaal.
+           -->
       <p class="uitlog"><a href="swap.html">Buy $SQUEEZE</a> &nbsp;·&nbsp; <a id="squad" href="https://t.me/SqueezeOctoSquad" target="_blank" rel="noopener">Squad on Telegram</a> &nbsp;·&nbsp; <a href="#" id="uitlog">Sign out</a></p>
     </div>
 
     <p class="msg" id="msg"></p>
     <p class="small">Your name here is the X name you play the games with — one X name stays linked to one wallet. You win with the wallet you played with, and you claim by posting your code on X. Prefer Telegram? <b>/id</b> there works just the same. <a href="games.html">Back to the games →</a></p>
+    <div data-gate></div>
   </div></div>
 
   <script src="config.js?v=20261011d"></script>
@@ -457,5 +461,6 @@
         .catch(function () {});
     })();
   </script>
+  <script src="gate.js?v=20261225a" defer></script>
 </body>
 </html>
