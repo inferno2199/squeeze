@@ -14,6 +14,10 @@
   <script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });</script>
   <script src="/tabs.js?v=20261129a" defer></script>
   <script src="/install.js?v=20261127a" defer></script>
+  <meta property="og:title" content="You · Squeeze" />
+  <meta property="og:description" content="Your scores, your prizes and your Squeeze ID in one place." />
+  <meta property="og:image" content="https://squeezeocto.com/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="assets/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,7 +65,7 @@
 <body>
   <canvas class="seabg" id="sea"></canvas>
   <div class="mwrap"><div class="min">
-    <a class="back" href="games.html">← Squeeze</a>
+    <a class="back" href="./">← Squeeze</a>
     <h1>You</h1>
 
     <div id="uit">
@@ -296,7 +300,7 @@
           if (r.login) { token = null; zetSlot(null); location.reload(); return; }
           if (r.error) throw new Error(r.error);
           toon(r);
-          if (r.verified) say("Verified 🐙 You can win now.", "ok");
+          if (r.verified) say("Verified 🐙", "ok");
         } catch (e) { say(e.message || "That didn't work. Try again in a minute.", "err"); }
         $("verify").disabled = false;
       };

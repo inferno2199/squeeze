@@ -14,6 +14,10 @@
   <script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });</script>
   <script src="/tabs.js?v=20261129a" defer></script>
   <script src="/install.js?v=20261127a" defer></script>
+  <meta property="og:title" content="Make your octopus" />
+  <meta property="og:description" content="Turn any photo into your own Squeeze octopus. Free, in seconds." />
+  <meta property="og:image" content="https://squeezeocto.com/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="assets/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -64,7 +68,7 @@
 <body>
   <canvas class="seabg" id="sea"></canvas>
   <div class="mwrap"><div class="min">
-    <a class="back" href="games.html">← Squeeze</a>
+    <a class="back" href="./">← Squeeze</a>
     <h1>Make your octopus</h1>
 
     <div id="start">
@@ -139,7 +143,7 @@
     </div>
 
     <p class="msg" id="msg"></p>
-    <p class="small">Minting, stickers and seasons live in the full generator for now: <a href="https://generator.squeezeocto.com" id="vol">open it →</a></p>
+    <p class="small">Stickers live in the full generator: <a href="https://generator.squeezeocto.com" id="vol">open it →</a></p>
   </div></div>
 
   <script src="config.js?v=20261128a"></script>

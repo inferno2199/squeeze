@@ -149,7 +149,7 @@
             (DAYS > 1 ? "Play every day: your <b>best score</b> of the round is the one that counts. " : "") +
             "The $PUMP game pays the top 3 + 🎲 2 drawn players, the other three the winner + 🎲 1 drawn player"
           : "🥇🥈🥉 top 3 + 🎲 2 lucky players drawn from everyone with 5+ plays") +
-        (DAYS > 1 ? " · one prize per person per round · " : " · one prize per person, then a 3-day break · ") +
+        (DAYS > 1 ? " · one prize per person per round · " : " · one prize per person · ") +
         "<a href=\"how.html#prizes\" style=\"" + green + ";font-weight:800\">how it works →</a></span>";
       note.parentNode.insertBefore(n, note);
     }

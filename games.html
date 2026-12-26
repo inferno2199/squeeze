@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Squeeze games — real prizes ($SQUEEZE)</title>
-  <meta name="description" content="Four free daily games with Squeeze and his friends. All four pay real prizes." />
+  <meta name="description" content="Four free games with Squeeze and his friends. All four pay real prizes, every round." />
   <meta name="theme-color" content="#143a37" />
   <!-- 📱 PWA (2026-11-27): op je beginscherm zetten en fullscreen spelen. De service worker haalt ALTIJD
        eerst van het net, dus niemand ziet ooit een oude versie; de cache is alleen een vangnet zonder verbinding. -->
@@ -17,7 +17,7 @@
   <script src="/tabs.js?v=20261129a" defer></script>
   <script src="/install.js?v=20261127a" defer></script>
   <meta property="og:title" content="Squeeze games" />
-  <meta property="og:description" content="Four free daily games. Win $PUMP and $SQUEEZE." />
+  <meta property="og:description" content="Four free games. Win $PUMP and $SQUEEZE." />
   <meta property="og:image" content="https://squeezeocto.com/assets/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="assets/icon.png" />
@@ -39,7 +39,7 @@
   <header class="top">
     <a class="back" href="./">← Squeeze</a>
     <h1>Squeeze games</h1>
-    <p class="sub">Four free daily games. The board closes every day at <span class="tz">8:00 PM CET</span>.</p>
+    <p class="sub">Four free games. The board closes every day at <span class="tz">8:00 PM CET</span>.</p>
   </header>
 
   <main class="hub">
@@ -63,7 +63,7 @@
     </a>
     <a class="game-card gw-new" href="stack.html" style="display:none">
       <div class="art"><img src="assets/squeeze-face.png" alt="" /></div>
-      <h2>Squeeze Stack <small style="color:#052b07;background:#ffd24a;border-radius:6px;padding:1px 6px;font-size:.6em;vertical-align:middle">NEW</small></h2>
+      <h2>Squeeze Stack</h2>
       <p>Tap to drop the layer. Build the tower as high as you can. Land it perfectly for a combo.</p>
       <p class="win">Prizes every round</p>
       <span class="go">Play</span>
@@ -73,7 +73,7 @@
         <img class="mini" src="assets/squeeze-face.png" alt="" />
         <img class="mini" src="assets/friends/crab.png" alt="" />
       </div>
-      <h2>Which Jar? <small style="color:#052b07;background:#ffd24a;border-radius:6px;padding:1px 6px;font-size:.6em;vertical-align:middle">NEW</small></h2>
+      <h2>Which Jar?</h2>
       <p>Squeeze hides in a jar and Pinchy shuffles them. Follow him and tap the right jar.</p>
       <p class="win">Prizes every round</p>
       <span class="go">Play</span>
@@ -82,7 +82,7 @@
 </main>
   <p class="hub-note" id="prz-static">🔄 All four games pay a prize every round. One of them has the $PUMP pot and it rotates; the other three pay $SQUEEZE · 5 free plays a day, NFT holders unlimited · <a href="how.html#prizes" style="color:var(--green);font-weight:800;text-decoration:none">how the prizes work →</a></p>
   <p class="hub-note web-only">One entry (X handle + wallet) works for every game.</p>
-  <p class="hub-note web-only"><a href="me.html" style="color:var(--green);font-weight:800;text-decoration:none">🪪 You: your scores, your prizes and your Squeeze ID →</a><br><span style="font-weight:500">Your wallet has to be verified before you can win. One tap there, no Telegram needed.</span></p>
+  <p class="hub-note web-only"><a href="me.html" style="color:var(--green);font-weight:800;text-decoration:none">🪪 You: your scores, your prizes and your Squeeze ID →</a><br><span style="font-weight:500">Your wallet has to be verified before you can win — one tap there. To actually win a prize you also need to be in the Telegram group; the rules above say what else.</span></p>
   <script>
     // 🤫 de nieuwe spellen verschijnen pas als de Game Week start (vr 6 nov 2026 20:00 CET), vanzelf; testen met ?test=1
     (function () {
@@ -91,7 +91,7 @@
         if (!(/[?&]test=1\b/.test(location.search) || Date.now() >= REVEAL)) return false;
         document.querySelectorAll(".gw-new").forEach(function (a) { a.style.display = ""; });
         var s = document.querySelector(".top .sub");
-        if (s) s.innerHTML = 'Four free daily games. The board closes every day at <span class="tz">' + ((s.querySelector(".tz") || {}).textContent || "8:00 PM CET") + "</span>.";
+        if (s) s.innerHTML = 'Four free games. The board closes every day at <span class="tz">' + ((s.querySelector(".tz") || {}).textContent || "8:00 PM CET") + "</span>.";
         return true;
       }
       if (!show()) { var t = setInterval(function () { if (show()) clearInterval(t); }, 15000); }
@@ -104,7 +104,7 @@
       <div data-door></div>
   <script src="ad.js?v=20261031b" defer></script>
   <script src="config.js?v=20261011d"></script>
-  <script src="play/prelaunch.js?v=20261130b" defer></script>
+  <script src="play/prelaunch.js?v=20261226a" defer></script>
   <script>
     // CET in de winter, CEST in de zomer
     (function () {
