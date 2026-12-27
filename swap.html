@@ -287,9 +287,14 @@
         var ca = await mint();
         if (!ca) return geenToken();
         $("ca").textContent = ca;
-        // 🟢 altijd zichtbaar: de grafiek op DexScreener en de twee andere plekken om te kopen.
+        // 🟢 altijd zichtbaar: de drie charts waar onze munt op staat, en de twee andere plekken om te kopen.
+        // ⚠️ De URL-vormen zijn GEMETEN, niet geraden (27 dec): birdeye.so/token/<CA>?chain=solana geeft 404,
+        //    hun token-tracker heet Birdeye Terminal en zet de keten in het PAD. DEXTools krijgt met opzet het
+        //    generieke pair-explorer-adres en niet onze korte /token/squeeze: dit hangt aan de munt.
         var el = $("elders");
-        el.innerHTML = '📈 <a href="https://dexscreener.com/solana/' + ca + '" target="_blank" rel="noopener">Chart on DexScreener</a>'
+        el.innerHTML = '📈 Charts: <a href="https://dexscreener.com/solana/' + ca + '" target="_blank" rel="noopener">DexScreener</a>'
+          + ' · <a href="https://birdeyeterminal.com/solana/token/' + ca + '" target="_blank" rel="noopener">Birdeye</a>'
+          + ' · <a href="https://www.dextools.io/app/solana/pair-explorer/' + ca + '" target="_blank" rel="noopener">DEXTools</a>'
           + ' &nbsp;·&nbsp; Rather buy elsewhere? <a href="https://pump.fun/coin/' + ca + '" target="_blank" rel="noopener">pump.fun</a>'
           + ' or <a href="https://jup.ag/swap/SOL-' + ca + '" target="_blank" rel="noopener">jup.ag</a>';
         el.hidden = false;
