@@ -58,23 +58,34 @@
 
   var css = document.createElement("style");
   css.textContent =
-    // op de hoofdpagina is .side een flex-kolom waarin .cta `order:-1` heeft; zonder dit zakt de balk
-    // onder de knoppen. Buiten een flex-container doet `order` niets, dus dit raakt geen andere pagina.
-    "[data-newyear]{order:-2}" +
-    ".sqz-ny{margin:0 0 1rem;position:relative;z-index:2;text-align:left}" +
-    ".sqz-ny .ny-head{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;margin:0 0 .4rem}" +
-    ".sqz-ny .ny-title{font:700 .78rem ui-rounded,system-ui,sans-serif;color:#9fb7a4;" +
-    "text-transform:uppercase;letter-spacing:.05em}" +
-    ".sqz-ny .ny-count{font:800 .95rem ui-rounded,system-ui,sans-serif;color:#7cff6b;white-space:nowrap}" +
-    ".sqz-ny .ny-bar{display:flex;gap:2px;height:16px}" +
-    ".sqz-ny .ny-bar i{flex:1 1 0;border-radius:3px;background:rgba(124,255,107,.13);transition:background .5s,box-shadow .5s}" +
-    ".sqz-ny .ny-bar i.on{background:linear-gradient(180deg,#ffe07a,#ffcf33);box-shadow:0 0 7px rgba(255,207,51,.55)}" +
+    // 🎆 28 dec: BOVEN Squeeze en over de VOLLE breedte (wens eigenaar: "groter en in het midden").
+    //    Op desktop is `main` een grid van twee kolommen, dus `grid-column: 1 / -1` pakt allebei -
+    //    dezelfde truc die .ad-slot al gebruikt. Daarbuiten is main een flex-kolom en zet `order`
+    //    hem boven de octopus (.stage-wrap staat op order 0).
+    "[data-newyear]{order:-1;width:100%;grid-column:1 / -1}" +
+    ".sqz-ny{margin:0 auto .9rem;position:relative;z-index:2;text-align:center;width:100%;max-width:720px}" +
+    ".sqz-ny .ny-head{display:flex;justify-content:center;align-items:baseline;gap:.7rem;margin:0 0 .5rem}" +
+    ".sqz-ny .ny-title{font:800 .95rem ui-rounded,system-ui,sans-serif;color:#cfe3d2;" +
+    "text-transform:uppercase;letter-spacing:.06em}" +
+    ".sqz-ny .ny-count{font:900 1.15rem ui-rounded,system-ui,sans-serif;color:#7cff6b;white-space:nowrap}" +
+    ".sqz-ny .ny-bar{display:flex;gap:3px;height:26px}" +
+    ".sqz-ny .ny-bar i{flex:1 1 0;border-radius:4px;background:rgba(124,255,107,.13);transition:background .5s,box-shadow .5s}" +
+    ".sqz-ny .ny-bar i.on{background:linear-gradient(180deg,#ffe07a,#ffcf33);box-shadow:0 0 10px rgba(255,207,51,.6)}" +
     ".sqz-ny .ny-bar i.next{background:rgba(124,255,107,.4);animation:nyPulse 1.6s ease-in-out infinite}" +
-    // jouw eigen zone krijgt een streepje eronder, zodat je jezelf terugvindt in de balk
-    ".sqz-ny .ny-bar i.me{outline:2px solid rgba(255,255,255,.75);outline-offset:1px}" +
+    // jouw eigen zone krijgt een randje, zodat je jezelf terugvindt in de balk
+    ".sqz-ny .ny-bar i.me{outline:2px solid rgba(255,255,255,.8);outline-offset:1px}" +
     "@keyframes nyPulse{0%,100%{opacity:.45}50%{opacity:1}}" +
-    ".sqz-ny .ny-next{margin:.45rem 0 0;font:600 .88rem ui-rounded,system-ui,sans-serif;color:#eaf6ea}" +
-    ".sqz-ny .ny-next b{color:#7cff6b}";
+    ".sqz-ny .ny-next{margin:.5rem 0 0;font:700 1rem ui-rounded,system-ui,sans-serif;color:#eaf6ea}" +
+    ".sqz-ny .ny-next b{color:#7cff6b}" +
+    // 📱 op een telefoon is 26 vakjes naast elkaar krap: iets smallere spleten en een lagere balk
+    "@media (max-width:560px){.sqz-ny .ny-bar{gap:2px;height:20px}" +
+    ".sqz-ny .ny-title{font-size:.8rem}.sqz-ny .ny-count{font-size:1rem}.sqz-ny .ny-next{font-size:.9rem}}" +
+    // 🐙 het podium precies de hoogte van de balk korter, anders zakt Squeeze uit beeld. Alleen op de
+    //    brede indeling, want daar is de hoogte vastgezet; op een telefoon staat alles toch onder elkaar.
+    "@media (min-width:900px) and (orientation:landscape){" +
+    // ⚠️ alleen de HOOGTE, niet de max-height: op een gewoon scherm (1440x1080 nagemeten) bindt die
+    //    laatste toch al en verandert er dus niets; alleen op een krap venster wint deze.
+    "body.ny-on .stage-wrap{height:calc(100dvh - 7rem - 5.5rem)}}";
   document.head.appendChild(css);
 
   function bouw(slot) {
@@ -150,6 +161,10 @@
     //    naartoe. Alleen tonen rond de jaarwisseling zelf.
     var m = new Date().getUTCMonth(), d = new Date().getUTCDate();
     if (!((m === 11 && d >= 20) || (m === 0 && d <= 5))) return;
+    // ⚠️ GEMETEN: de balk duwt de octopus op een laag scherm 103px verder uit beeld (hij viel er al
+    //    145px af, dus dat werd 248). Met dit vlaggetje krijgt het podium op desktop precies die
+    //    ruimte minder, en zonder balk verandert er niets.
+    try { document.body.classList.add("ny-on"); } catch (e) {}
     Array.prototype.forEach.call(slots, function (slot) {
       var ui = bouw(slot);
       (function lus() { setTimeout(lus, tick(ui)); })();

@@ -787,17 +787,35 @@
     shark: [0.16, 0.12],
     seal: [0.14, 0.08],
   };
+  // 🎆 28 dec 2026: het FEESTHOEDJE heeft zijn eigen plekken (wens eigenaar: "probeer ze beter op
+  //    hun hoofd te zetten"). Waarom een tweede lijst en niet HATSPOT aanpassen: de kerstmuts is LAAG
+  //    en BREED en ligt tegen de kop aan, dit hoedje is HOOG en SMAL en steekt ver uit - daardoor valt
+  //    een paar procent ernaast meteen op. HATSPOT is op 25 nov goedgekeurd voor de muts en blijft dus
+  //    ongemoeid; wat hier niet staat, valt daarop terug.
+  // 📏 AFGELEZEN van de plaatjes zelf, met een maatraster van twintigsten eroverheen (x vanaf het
+  //    MIDDEN, y vanaf BOVEN - net als HATSPOT), op de bovenkant van de KOP en niet op de rugvin.
+  var NYSPOT = {
+    fish: [0.17, 0.20],    // voorhoofd, voor de rugvin (die zit links van het midden)
+    minnow: [0.18, 0.22],  // zelfde vorm als de vis; stond niet in HATSPOT en viel dus terug
+    dolphin: [0.14, 0.20], // op zijn voorhoofd, niet op zijn rug
+    shark: [0.17, 0.26],   // idem; zijn rugvin staat op -0,05 en die is NIET zijn kop
+    seal: [0.26, 0.12],    // zijn kop zit ver naar rechts, zijn rug is het hoogst
+    crab: [0, 0.28],       // op zijn schild; tussen de oogstelen is LEEGTE, daar zweefde hij
+    shrimp: [0.14, 0.26],
+    jelly: [0, 0.10],      // op de koepel
+  };
+  var NYROT = -0.08;       // ⚠️ de muts mag 10 graden schuin, een hoge kegel niet: dan wijst de punt ver weg
   function drawHat(o, h) {
     if (o.kind === "whale") return;
     var w = Math.max(9, o.s * 0.26), hh = w * 1.15;
     // Waar zit zijn kop? Niet bovenaan het plaatje: de kreeft en de garnaal hebben voelsprieten die uitsteken,
     // dus daar zweefde het mutsje in het niets (gezien bij de eerste test). Per diertje de plek van zijn kop,
     // als deel van zijn breedte en hoogte. Onbekend diertje = een veilige stand net onder de bovenrand.
-    var sp = HATSPOT[o.kind] || [0.14, 0.10];
+    var sp = (NY ? NYSPOT[o.kind] : null) || HATSPOT[o.kind] || [0.14, 0.10];
     var x = sp[0] * o.s, y = -h / 2 + sp[1] * h;
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(-0.18);
+    ctx.rotate(NY ? NYROT : -0.18);
     if (NY) {
       // 🎆 feesthoedje: rechte kegel in goud met groene banden, zoals de hoed van Squeeze zelf.
       // ⚠️ Zo klein (±10 px breed) zijn drie strepen al te veel detail; twee banden blijven leesbaar.
