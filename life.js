@@ -14,16 +14,26 @@
   // 🎄 kerstsfeer (2026-11-25): vlokjes, lichtjes en mutsjes op de vriendjes. Hij luistert naar hetzelfde
   // seizoen als Squeeze zelf (squeeze.js roept "sqz-season" om); staat die niet op de pagina, dan vraagt hij het
   // zelf op. Testen kan altijd met ?season=christmas. Op 1 december gaat dit vanzelf aan en op 28 december uit.
-  var XMAS = false;
-  try { XMAS = new URLSearchParams(location.search).get("season") === "christmas"; } catch (e) {}
-  window.addEventListener("sqz-season", function (e) { XMAS = e && e.detail === "christmas"; });
+  // 🎆 2026-12-28 (wens eigenaar: "geef ook zijn vriendjes een hoedje"): hetzelfde mechanisme doet nu
+  //    twee seizoenen. SEIZ is de ene bron; XMAS blijft bestaan voor de vlokjes en de lichtjes, want
+  //    die horen alleen bij kerst. Een feesthoedje krijgt iedereen bij nieuwjaar.
+  var SEIZ = null, XMAS = false, NY = false;
+  function zetSeizoen(k) { SEIZ = k || null; XMAS = SEIZ === "christmas"; NY = SEIZ === "newyear"; }
+  try { zetSeizoen(new URLSearchParams(location.search).get("season")); } catch (e) {}
+  window.addEventListener("sqz-season", function (e) { zetSeizoen(e && e.detail); });
   if (!/[?&]season=/.test(location.search)) {
     setTimeout(function () {
       if (window.sqzSeason) return; // squeeze.js vraagt het al en zegt het via het bericht hierboven
       fetch("https://generator.squeezeocto.com/api/info").then(function (r) { return r.json(); })
-        .then(function (j) { XMAS = !!j && j.season === "christmas"; }).catch(function () {});
+        .then(function (j) { zetSeizoen(j && j.season); }).catch(function () {});
     }, 1200);
   }
+
+  // 🎊 Een tijdzone gaat het nieuwe jaar in (newyear.js roept dit om): confetti over de hele pagina.
+  var PARTY = 0; // tijdstip waarop het feest afloopt
+  window.addEventListener("sqz-newyear-zone", function () { PARTY = Date.now() + 10000; });
+  var CONFETTI = [];
+  var CONF_KLEUR = ["#7cff6b", "#ffcf33", "#ffffff", "#5ad1ff", "#ff4f7a"];
 
   var cv = document.createElement("canvas");
   cv.setAttribute("aria-hidden", "true");
@@ -631,6 +641,28 @@
       }
       flakes = flakes.filter(function (f) { return f.y < H + 12; });
     } else if (flakes.length) flakes = [];
+
+    // 🎊 CONFETTI over de hele pagina zodra er ergens een tijdzone het nieuwe jaar in gaat. Hij
+    //    stopt met BIJMAKEN als het feest voorbij is, maar laat wat er valt gewoon uitvallen -
+    //    abrupt verdwijnende confetti ziet er kapot uit.
+    var feest = Date.now() < PARTY;
+    if (feest && !reduced) {
+      var wantC = Math.round(W / 14);
+      if (CONFETTI.length < wantC) {
+        for (var ci = 0; ci < 3; ci++) CONFETTI.push({
+          x: rnd(0, W), y: rnd(-40, -5), vy: rnd(60, 150) * U, vx: rnd(-25, 25) * U,
+          w: rnd(4, 8) * U, h: rnd(7, 14) * U, a: rnd(0, 6), va: rnd(-5, 5),
+          c: CONF_KLEUR[(Math.random() * CONF_KLEUR.length) | 0]
+        });
+      }
+    }
+    if (CONFETTI.length && !reduced) {
+      for (var cj = 0; cj < CONFETTI.length; cj++) {
+        var c = CONFETTI[cj];
+        c.y += c.vy * dt; c.x += c.vx * dt + Math.sin(c.a) * 12 * U * dt; c.a += c.va * dt;
+      }
+      CONFETTI = CONFETTI.filter(function (c) { return c.y < H + 20; });
+    } else if (CONFETTI.length) CONFETTI = [];
     // vriendjes
     if (!reduced) {
       nextScene -= dt;
@@ -766,6 +798,29 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-0.18);
+    if (NY) {
+      // 🎆 feesthoedje: rechte kegel in goud met groene banden, zoals de hoed van Squeeze zelf.
+      // ⚠️ Zo klein (±10 px breed) zijn drie strepen al te veel detail; twee banden blijven leesbaar.
+      ctx.fillStyle = "#ffcf33";
+      ctx.beginPath();
+      ctx.moveTo(-w / 2, 0); ctx.lineTo(0, -hh * 1.05); ctx.lineTo(w / 2, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#2faa46";
+      ctx.lineWidth = Math.max(1.2, w * 0.11);
+      for (var b = 0; b < 2; b++) {
+        var kk = 0.42 + b * 0.3;                                 // deel van de hoogte, van onder gerekend
+        ctx.beginPath();
+        ctx.moveTo(-w / 2 * kk, -hh * 1.05 * (1 - kk));
+        ctx.lineTo(w / 2 * kk, -hh * 1.05 * (1 - kk));
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#7cff6b";                                 // pompon op de punt
+      ctx.beginPath(); ctx.arc(0, -hh * 1.05, Math.max(1.6, w * 0.15), 0, 6.28); ctx.fill();
+      ctx.fillStyle = "#e0a500";                                 // onderrand
+      ctx.beginPath(); ctx.ellipse(0, 0, w * 0.54, Math.max(1.5, w * 0.14), 0, 0, 6.28); ctx.fill();
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = "#e03131";                                   // de punt
     ctx.beginPath();
     ctx.moveTo(-w / 2, 0);
@@ -783,6 +838,20 @@
     ctx.restore();
   }
 
+  function drawConfetti() {
+    ctx.save();
+    for (var i = 0; i < CONFETTI.length; i++) {
+      var c = CONFETTI[i];
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.a);
+      ctx.fillStyle = c.c;
+      ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, W, H);
     tctx.clearRect(0, 0, W, H);
@@ -794,6 +863,7 @@
       ctx.stroke();
     });
     if (XMAS) { drawFlakes(); drawLights(); }
+    if (CONFETTI.length) drawConfetti();
     // ver weg eerst (walvis), dan de rest
     swimmers.slice().sort(function (a, b) { return (a.kind === "whale" ? 0 : 1) - (b.kind === "whale" ? 0 : 1); }).forEach(function (o) {
       var im = IMG[o.kind];
@@ -823,7 +893,7 @@
       if (o.squat) ctx.scale(1, 1 - Math.abs(Math.sin(o.t * 3)) * 0.18); // door de knieën
       if (o.flipY) ctx.scale(1, -1); // op zijn rug
       ctx.drawImage(im, -o.s / 2, -h / 2, o.s, h);
-      if (XMAS && !o.flipY) drawHat(o, h); // op zijn rug = het mutsje zou los zweven
+      if ((XMAS || NY) && !o.flipY) drawHat(o, h); // op zijn rug = het mutsje zou los zweven
       ctx.restore();
       if (o.carry) { // iets in de bek (de $PUMP-buidel)
         ctx.font = Math.round(26 * U + 4) + "px system-ui, sans-serif";

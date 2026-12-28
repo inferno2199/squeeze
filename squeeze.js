@@ -30,7 +30,8 @@
   const SEASON_KEYS = ["halloween", "christmas", "newyear", "valentine", "easter", "stpatrick", "summer"];
   // 🎩 seizoenshoeden als echt 3D-plaatje (2026-10-21, wens gebruiker: de getekende hoed zag eruit als een sticker).
   // Nog geen plaatje voor een seizoen = de oude getekende versie. Nieuwe hoed: assets/hats/<seizoen>.webp + hier erbij.
-  const HATS = { halloween: "assets/hats/halloween.webp?v=2", christmas: "assets/hats/christmas.webp?v=1" };
+  const HATS = { halloween: "assets/hats/halloween.webp?v=2", christmas: "assets/hats/christmas.webp?v=1", newyear: "assets/hats/newyear.webp?v=1" };
+  const PARTY_SEC = 10; // 🎊 zo lang duurt het feest als een tijdzone het nieuwe jaar in gaat
   const HAT_IMG = {};
   function hatImage(key) {
     if (!HATS[key]) return null;
@@ -428,6 +429,7 @@
       this.img = {};
       this.t = 0;
 
+      this.party = 0;        // seconden feest die nog te gaan zijn (nieuwjaar)
       this.mood = new Spring(0.5, 18, 8);
       this.frenzy = new Spring(0, 10, 6);
       this.sx = new Spring(1, 170, 11);
@@ -506,6 +508,13 @@
       this.mesh = new OctoMesh(this.img.octo);
       this.resize();
       window.addEventListener("resize", () => this.resize());
+      // 🎊 Er gaat ergens op de wereld een tijdzone het nieuwe jaar in (newyear.js roept dit om):
+      //    Squeeze wordt uitgelaten en er knalt een lading confetti. PARTY_SEC lang.
+      window.addEventListener("sqz-newyear-zone", () => {
+        this.party = PARTY_SEC;
+        this.setMood(1);
+        this.idle = 0;
+      });
       // opnieuw meten zodra het podium van maat verandert (lettertype, ranglijst, inzoomen)
       if (window.ResizeObserver) {
         new ResizeObserver(() => this.resize()).observe(this.canvas);
@@ -724,6 +733,7 @@
     // ---------- simulatie ----------
     update(dt) {
       this.t += dt;
+      if (this.party > 0) this.party = Math.max(0, this.party - dt);
       this.mood.step(dt);
       this.frenzy.step(dt);
 
@@ -1494,15 +1504,73 @@
         ctx.beginPath(); ctx.ellipse(0, 0, 150, 34, 0, 0, Math.PI * 2); ctx.fill(); // bont
         ctx.beginPath(); ctx.arc(176, -52, 30, 0, Math.PI * 2); ctx.fill(); // pompon
       } else if (SEASON === "newyear") {
-        ctx.translate(-50, TOP + 40);
-        ctx.rotate(-0.22 + Math.sin(t * 1.5) * 0.04);
-        ctx.scale(1.3, 1.3);
-        ctx.fillStyle = "#ffcf33";
-        ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(0, -210); ctx.lineTo(70, 0); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#ff4fa3"; ctx.lineWidth = 14;
-        for (const k of [0.3, 0.55, 0.8]) { ctx.beginPath(); ctx.moveTo(-70 * k, -210 * (1 - k)); ctx.lineTo(70 * k, -210 * (1 - k)); ctx.stroke(); }
-        ctx.fillStyle = "#7cff6b";
-        ctx.beginPath(); ctx.arc(0, -218, 22, 0, Math.PI * 2); ctx.fill();
+        // 🎆 28 dec 2026: feesthoedje + confetti (wens eigenaar: "de feesthoed is zo slecht").
+        // ⚠️ De oude versie stond 50px NAAST zijn kop (translate(-50, ...)) en 13 graden scheef, in geel
+        //    en roze - twee kleuren die nergens anders op de site voorkomen. Nu recht erop en in onze
+        //    eigen kleuren, net als de heksenhoed en de kerstmuts.
+        ctx.save();
+        if (hatImage("newyear")) {
+          // 3D-plaatje, zelfde aanpak als halloween/christmas. ⚠️ Een feesthoedje is smal en hoog, dus W
+          // is veel kleiner dan bij de twee mutsen. Hier is het ONDERSTE van het plaatje het anker (de
+          // gouden ring die op zijn kop rust), niet het midden - dat scheelt een factor om te raden.
+          // 🎯 Gemeten op het plaatje zelf: de onderrand loopt van 0,003 tot 0,995 met zijn midden op
+          //    0,499, dus hier mag gewoon op het midden gecentreerd worden (anders dan de kerstmuts).
+          const im = hatImage("newyear");
+          ctx.translate(0, TOP + 78);
+          ctx.rotate(-0.04 + Math.sin(t * 1.4) * 0.03);
+          const W = 200, H = W * im.naturalHeight / im.naturalWidth;
+          ctx.fillStyle = "rgba(10,30,16,0.22)"; // schaduwtje, anders zweeft hij op zijn witte kop
+          ctx.beginPath(); ctx.ellipse(0, -4, W * 0.46, 13, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(im, -W / 2, -H, W, H);
+        } else {
+          // Vangnet zolang er geen plaatje is: getekend, maar recht op zijn kop en in goud + Squeeze-groen.
+          ctx.translate(0, TOP + 66);
+          ctx.rotate(-0.05 + Math.sin(t * 1.5) * 0.035);
+          ctx.scale(1.25, 1.25);
+          // ⚠️ De onderrand was eerst WIT, en zijn kop is ook wit: dan zweeft de hoed. Een schaduwtje
+          //    eronder legt hem er wel op, net als bij een echte hoed op een bol hoofd.
+          ctx.fillStyle = "rgba(10,30,16,0.22)";
+          ctx.beginPath(); ctx.ellipse(0, 12, 76, 14, 0, 0, Math.PI * 2); ctx.fill();
+          // ⚠️ Alles binnen de driehoek wordt afgesneden: lineCap staat op "round", dus zonder dit
+          //    steken de uiteinden van de bovenste streep buiten de hoed uit (gezien in de browser).
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(-72, 4); ctx.lineTo(0, -205); ctx.lineTo(72, 4); ctx.closePath();
+          ctx.clip();
+          const g = ctx.createLinearGradient(-70, 0, 70, 0); // glans, zodat hij niet zo plat oogt
+          g.addColorStop(0, "#ffe07a"); g.addColorStop(0.45, "#ffcf33"); g.addColorStop(1, "#d79f00");
+          ctx.fillStyle = g;
+          ctx.fillRect(-80, -215, 160, 230);
+          ctx.fillStyle = "rgba(0,0,0,0.10)"; // schaduwkant rechts
+          ctx.beginPath(); ctx.moveTo(0, -205); ctx.lineTo(72, 4); ctx.lineTo(24, 4); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#7cff6b"; ctx.lineWidth = 13;
+          for (const k of [0.32, 0.58, 0.84]) { ctx.beginPath(); ctx.moveTo(-80 * k, 4 - 209 * (1 - k)); ctx.lineTo(80 * k, 4 - 209 * (1 - k)); ctx.stroke(); }
+          ctx.restore();
+          ctx.fillStyle = "#d79f00";
+          ctx.beginPath(); ctx.ellipse(0, 4, 74, 13, 0, 0, Math.PI * 2); ctx.fill(); // onderrand van de hoed zelf
+          ctx.fillStyle = "#7cff6b";
+          ctx.beginPath(); ctx.arc(0, -202, 20, 0, Math.PI * 2); ctx.fill(); // pompon, zit ÓP de punt (-205)
+        }
+        ctx.restore();
+        // 🎊 Confetti die langs hem naar beneden dwarrelt. Buiten de draaiing van de hoed, anders wiebelt
+        //    hij mee met het hoedje; hetzelfde patroon als de hartjes met Valentijn.
+        // 🎉 Tijdens een feestje (een tijdzone ging zojuist het nieuwe jaar in) valt er drie keer zoveel
+        //    confetti, en sneller. Het dooft vanzelf uit, zodat het niet abrupt stopt.
+        const feest = Math.min(1, this.party / 2);                 // laatste 2 seconden zakt het terug
+        const CONF = ["#7cff6b", "#ffcf33", "#ffffff", "#5ad1ff", "#ff4f7a"];
+        const n = 16 + Math.round(34 * feest), vs = 0.16 + 0.34 * feest;
+        for (let i = 0; i < n; i++) {
+          const k = (t * vs + i / n) % 1;                          // 0 = net boven hem, 1 = bij zijn tentakels
+          const x = -380 + ((i * 193) % 760) + Math.sin(t * 1.1 + i * 1.7) * 30;
+          const y = TOP - 110 + k * 660;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, Math.sin(k * Math.PI) * 2.2); // komt op en vervaagt weer
+          ctx.translate(x, y);
+          ctx.rotate(t * (1.3 + (i % 3) * 0.6) + i);
+          ctx.fillStyle = CONF[i % CONF.length];
+          ctx.fillRect(-7, -11, 14, 22);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
       } else if (SEASON === "valentine") {
         // strik op het hoofd + hartjes die opstijgen
         ctx.save(); ctx.translate(95, TOP + 75); ctx.rotate(0.25); ctx.scale(1.7, 1.7);

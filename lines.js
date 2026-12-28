@@ -192,6 +192,21 @@ window.SQUEEZE_LINES = {
     "{mcap}. i'm telling my mom",
     "party at {mcap}!",
   ],
+
+  // 🎆 een tijdzone gaat het nieuwe jaar in (newyear.js roept het om, app.js vangt het op).
+  // {zone} = de plek, {done} = hoeveel zones er al om zijn.
+  newyear: [
+    "HAPPY NEW YEAR {zone}!!",
+    "{zone} made it. {done} down.",
+    "that was {zone}. who is next",
+    "new year hit {zone}. i felt that one",
+    "{zone} is in the future now",
+    "somewhere in {zone} someone is hugging a stranger",
+    "{done} time zones down. i am not going to bed",
+    "confetti budget: gone. worth it.",
+    "{zone}!!! i have eight arms and i am waving all of them",
+    "another year, same octopus",
+  ],
 };
 
 // wat de vriendjes terugzeggen tegen Squeeze (hoofdsite)

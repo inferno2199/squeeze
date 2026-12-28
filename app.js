@@ -448,6 +448,13 @@
     onEvent: (e) => talk && e === "glass" && talk.say("glass", {}, 400),
   });
   const talk = window.Talk ? new window.Talk($("stage").parentElement, sq, { reducedMotion: reduced }) : null;
+  // 🎆 Ergens op de wereld gaat een tijdzone het nieuwe jaar in (newyear.js roept het om). Squeeze
+  //    zegt er iets over; de confetti en zijn blije kop regelt squeeze.js zelf.
+  window.addEventListener("sqz-newyear-zone", (e) => {
+    const d = (e && e.detail) || {};
+    if (talk) talk.say("newyear", { zone: d.zone, done: d.done }, 400);
+  });
+
   const friends = window.Friends
     ? new window.Friends(sq, {
         reducedMotion: reduced,
