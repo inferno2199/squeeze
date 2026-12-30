@@ -794,16 +794,63 @@
   //    ongemoeid; wat hier niet staat, valt daarop terug.
   // 📏 AFGELEZEN van de plaatjes zelf, met een maatraster van twintigsten eroverheen (x vanaf het
   //    MIDDEN, y vanaf BOVEN - net als HATSPOT), op de bovenkant van de KOP en niet op de rugvin.
+  // ⚠️ 30 dec 2026: deze y-waarden waren ALLEMAAL te laag - het hoedje zakte 5 tot 18 procent van de
+  //    hoogte in het diertje. Gezien door de eigenaar: *deze hoedjes staan wel niet goed op de
+  //    dolfijnen*. Oorzaak: op 28 dec heb ik ze met het OOG van de plaatjes afgelezen ("een maatraster
+  //    van twintigsten eroverheen"), en dat is twee keer misgegaan. Nu MEET `hatTop` ze in het plaatje
+  //    zelf; deze lijst is nog alleen de terugval (en staat op de gemeten waarden).
+  // 📏 De x blijft handwerk, en dat hoort ook: een computer kan niet zien dat de hoogste bult van een
+  //    dolfijn zijn RUGVIN is en niet zijn kop. De y kan hij wel meten, dus die vraag ik niet meer.
   var NYSPOT = {
-    fish: [0.17, 0.20],    // voorhoofd, voor de rugvin (die zit links van het midden)
-    minnow: [0.18, 0.22],  // zelfde vorm als de vis; stond niet in HATSPOT en viel dus terug
-    dolphin: [0.14, 0.20], // op zijn voorhoofd, niet op zijn rug
-    shark: [0.17, 0.26],   // idem; zijn rugvin staat op -0,05 en die is NIET zijn kop
-    seal: [0.26, 0.12],    // zijn kop zit ver naar rechts, zijn rug is het hoogst
-    crab: [0, 0.28],       // op zijn schild; tussen de oogstelen is LEEGTE, daar zweefde hij
-    shrimp: [0.14, 0.26],
-    jelly: [0, 0.10],      // op de koepel
+    fish: [0.17, 0.17],    // voorhoofd, voor de rugvin (die zit links van het midden)
+    minnow: [0.18, 0.21],  // zelfde vorm als de vis; stond niet in HATSPOT en viel dus terug
+    dolphin: [0.22, 0.13], // op zijn voorhoofd: zijn rug is vlak van +0,10 tot +0,25, zijn snuit begint pas op +0,35
+    shark: [0.17, 0.21],   // idem; zijn rugvin staat op -0,05 en die is NIET zijn kop
+    seal: [0.26, 0.15],    // zijn kop zit ver naar rechts, zijn rug is het hoogst
+    crab: [0, 0.26],       // op zijn schild; tussen de oogstelen is LEEGTE, daar zweefde hij
+    shrimp: [0.14, 0.26],  // op zijn kop; zijn voelsprieten steken daar ver bovenuit
+    jelly: [0, 0.03],      // op de koepel
   };
+
+  // 📏 waar begint het diertje op die plek? Eenmalig per diertje uit het plaatje gelezen.
+  // ⚠️ Het LAAGSTE punt van de strook waar de hoed op rust, niet het gemiddelde: bij de krab zit er
+  //    LUCHT tussen zijn twee oogstelen, en een gemiddelde laat het hoedje daar in het gat zweven.
+  //    Met het laagste punt rust hij overal op de huid, en zakt hij hooguit een haartje in.
+  var TOPC = {};
+  function hatTop(kind, sx, terugval) {
+    var k = kind + ":" + sx;
+    if (k in TOPC) return TOPC[k];
+    var im = IMG[kind];
+    // nog niet geladen: deze keer de terugval, en NIET onthouden (volgende keer opnieuw proberen)
+    if (!im || !im.complete || !im.naturalWidth) return terugval;
+    try {
+      var w = im.naturalWidth, h = im.naturalHeight;
+      var cv = document.createElement("canvas");
+      cv.width = 1; cv.height = h;
+      var g = cv.getContext("2d", { willReadFrequently: true });
+      var laag = null;
+      for (var i = -2; i <= 2; i++) {                      // vijf monsters over de breedte van de hoed
+        var px = Math.round(w / 2 + (sx + i * 0.05) * w);
+        if (px < 0 || px >= w) continue;
+        g.clearRect(0, 0, 1, h);
+        g.drawImage(im, px, 0, 1, h, 0, 0, 1, h);
+        var d = g.getImageData(0, 0, 1, h).data;
+        // ⚠️ niet de EERSTE pixel van boven, maar de bovenkant van het eerste stuk dat dik genoeg is
+        //    om een lijf te zijn. De garnaal heeft twee lange dunne VOELSPRIETEN boven zijn kop, en
+        //    daar hing het hoedje in de lucht (gezien in de browser). Met 4% van de hoogte tellen die
+        //    niet meer mee - en bij alle andere diertjes verandert er niets, dat is nagemeten.
+        var dik = Math.max(1, Math.round(h * 0.04)), run = 0, t = null;
+        for (var y = 0; y < h; y++) {
+          if (d[y * 4 + 3] > 40) { run++; if (run >= dik) { t = y - run + 1; break; } }
+          else run = 0;
+        }
+        if (t !== null && (laag === null || t > laag)) laag = t;
+      }
+      if (laag !== null) { TOPC[k] = laag / h + 0.02; return TOPC[k]; }   // 0,02 = net even vastzitten
+    } catch (e) {}
+    TOPC[k] = terugval;                                    // getekend plaatje of iets anders: niet nog eens proberen
+    return terugval;
+  }
   var NYROT = -0.08;       // ⚠️ de muts mag 10 graden schuin, een hoge kegel niet: dan wijst de punt ver weg
   function drawHat(o, h) {
     if (o.kind === "whale") return;
@@ -812,7 +859,9 @@
     // dus daar zweefde het mutsje in het niets (gezien bij de eerste test). Per diertje de plek van zijn kop,
     // als deel van zijn breedte en hoogte. Onbekend diertje = een veilige stand net onder de bovenrand.
     var sp = (NY ? NYSPOT[o.kind] : null) || HATSPOT[o.kind] || [0.14, 0.10];
-    var x = sp[0] * o.s, y = -h / 2 + sp[1] * h;
+    // ⚠️ alleen het FEESTHOEDJE meet; de kerstmuts (HATSPOT) is op 25 nov goedgekeurd en blijft zoals hij is.
+    var sy = NY && NYSPOT[o.kind] ? hatTop(o.kind, sp[0], sp[1]) : sp[1];
+    var x = sp[0] * o.s, y = -h / 2 + sy * h;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(NY ? NYROT : -0.18);
