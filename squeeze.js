@@ -523,7 +523,12 @@
 
     // ---------- publieke API ----------
     setPrice(p) {
-      this.mood.target = clamp((clamp(p, -1, 1) + 1) / 2, 0, 1);
+      // 🎉 31 dec 2026 (wens eigenaar: *hier moet Squeeze wel een beetje fanatieker*): met
+      //    nieuwjaar is hij NOOIT chagrijnig. Een ondergrens, geen vaste stand: staat de chart
+      //    groen, dan gaat hij hier gewoon overheen - anders reageert hij de hele dag nergens meer
+      //    op, en juist dat reageren is het hele punt van deze octopus.
+      var blij = clamp((clamp(p, -1, 1) + 1) / 2, 0, 1);
+      this.mood.target = SEASON === "newyear" ? Math.max(0.72, blij) : blij;
     }
     setMood(m) {
       this.mood.target = clamp(m, 0, 1);
@@ -1557,7 +1562,9 @@
         //    confetti, en sneller. Het dooft vanzelf uit, zodat het niet abrupt stopt.
         const feest = Math.min(1, this.party / 2);                 // laatste 2 seconden zakt het terug
         const CONF = ["#7cff6b", "#ffcf33", "#ffffff", "#5ad1ff", "#ff4f7a"];
-        const n = 16 + Math.round(34 * feest), vs = 0.16 + 0.34 * feest;
+        // 🎉 de basis ging van 16 naar 30 snippers: het hele seizoen feestelijk, en bij een
+        //    omslag nog altijd duidelijk meer (60) zodat dat moment blijft opvallen.
+        const n = 30 + Math.round(30 * feest), vs = 0.22 + 0.28 * feest;
         for (let i = 0; i < n; i++) {
           const k = (t * vs + i / n) % 1;                          // 0 = net boven hem, 1 = bij zijn tentakels
           const x = -380 + ((i * 193) % 760) + Math.sin(t * 1.1 + i * 1.7) * 30;

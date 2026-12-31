@@ -64,6 +64,23 @@
     //    hem boven de octopus (.stage-wrap staat op order 0).
     "[data-newyear]{order:-1;width:100%;grid-column:1 / -1}" +
     ".sqz-ny{margin:0 auto .9rem;position:relative;z-index:2;text-align:center;width:100%;max-width:720px}" +
+    // 🎆 31 dec 2026 (wens eigenaar: *een grote boodschap happy new year en misschien een beetje
+    //    vuurwerk rond happy new year*). De kop staat BOVEN de balk, met het vuurwerk erachter.
+    // ⚠️ Het jaartal komt uit dezelfde berekening als de balk, dus het veroudert niet.
+    // 🎉 31 dec 2026 (wens eigenaar: *ik wil dat happy new year tevoorschijn komt wanneer er
+    //    ergens happy new year wordt gemeld, en erbij zetten waar het is*). Een vaste kop is behang;
+    //    bij elke omslag met de plaatsnaam erbij is het een gebeurtenis. Dus standaard dicht.
+    ".sqz-ny .ny-party{position:relative;margin:0;padding:0;max-height:0;opacity:0;overflow:hidden;transition:max-height .5s ease,opacity .5s ease,margin .5s ease,padding .5s ease}" +
+    ".sqz-ny .ny-party.on{max-height:260px;opacity:1;margin:0 0 .55rem;padding:.35rem 0 .15rem}" +
+    ".sqz-ny .ny-fw{position:absolute;left:-10px;top:-18px;width:calc(100% + 20px);height:calc(100% + 26px);pointer-events:none}" +
+    ".sqz-ny .ny-big{position:relative;margin:0;font:900 clamp(1.5rem,5.2vw,2.6rem)/1.05 ui-rounded,system-ui,sans-serif;letter-spacing:.01em;background:linear-gradient(180deg,#ffffff,#ffe07a 55%,#ffcf33);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 26px rgba(255,207,51,.45)}" +
+    ".sqz-ny .ny-place{position:relative;display:block;font:900 clamp(1.9rem,7.4vw,3.4rem)/1.05 ui-rounded,system-ui,sans-serif;color:#7cff6b;text-shadow:0 0 30px rgba(124,255,107,.65),0 0 60px rgba(124,255,107,.3);letter-spacing:.01em}" +
+    ".sqz-ny .ny-year{position:relative;display:block;margin-top:.1rem;font:900 clamp(1.1rem,3.4vw,1.6rem)/1 ui-rounded,system-ui,sans-serif;color:#ffcf33;letter-spacing:.22em;opacity:.95}" +
+    ".sqz-ny .ny-big em{font-style:normal;animation:nyPop 2.4s ease-in-out infinite}" +
+    "@keyframes nyPop{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}" +
+    // ⚠️ wie bewegende beelden heeft uitgezet (prefers-reduced-motion) krijgt geen vuurwerk en
+    //    geen pulserende sterretjes - dezelfde regel als in life.js.
+    "@media (prefers-reduced-motion:reduce){.sqz-ny .ny-fw{display:none}.sqz-ny .ny-big em{animation:none}}" +
     ".sqz-ny .ny-head{display:flex;justify-content:center;align-items:baseline;gap:.7rem;margin:0 0 .5rem}" +
     ".sqz-ny .ny-title{font:800 .95rem ui-rounded,system-ui,sans-serif;color:#cfe3d2;" +
     "text-transform:uppercase;letter-spacing:.06em}" +
@@ -91,6 +108,16 @@
   function bouw(slot) {
     var box = document.createElement("div");
     box.className = "sqz-ny";
+    // 🎆 de grote boodschap, met het vuurwerk erachter
+    var party = document.createElement("div");
+    party.className = "ny-party";
+    var fw = document.createElement("canvas");
+    fw.className = "ny-fw";
+    fw.setAttribute("aria-hidden", "true");
+    var big = document.createElement("p");
+    big.className = "ny-big";
+    party.appendChild(big);
+
     var head = document.createElement("div");
     head.className = "ny-head";
     var titel = document.createElement("span");
@@ -107,9 +134,25 @@
     });
     var next = document.createElement("div");
     next.className = "ny-next";
-    box.appendChild(head); box.appendChild(bar); box.appendChild(next);
+    box.appendChild(fw); box.appendChild(party); box.appendChild(head); box.appendChild(bar); box.appendChild(next);
     slot.appendChild(box);
-    return { titel: titel, teller: teller, vakjes: vakjes, next: next };
+    return { titel: titel, teller: teller, vakjes: vakjes, next: next, big: big, fw: fw, party: party };
+  }
+
+  // 🎉 DE BOODSCHAP, zolang een omslag vers is. "Happy New Year, Sydney!" zegt meer dan een kale
+  //    kop: je ziet WAAR het zojuist gebeurd is, en 26 keer op een dag is dat 26 keer nieuws.
+  // ⚠️ Hij blijft PARTY_MS staan en vervaagt dan. Dat is dezelfde 10 seconden als de confetti in
+  //    life.js, plus twee tellen zodat de tekst niet weg is terwijl het nog sneeuwt.
+  var PARTY_MS = 12000;
+  var VERS_MS = 3 * 60000;
+  function roepOm(ui, zone, jaar) {
+    if (!ui.big || !ui.party) return;
+    ui.big.innerHTML = "<em>✨</em> Happy New Year <em>✨</em><span class='ny-place'>" +
+      String(zone || "").replace(/[<>&]/g, "") + "</span><span class='ny-year'>" + jaar + "</span>";
+    ui.party.className = "ny-party on";
+    if (ui.weg) clearTimeout(ui.weg);
+    ui.weg = setTimeout(function () { ui.party.className = "ny-party"; }, PARTY_MS);
+    if (ui.vuur) ui.vuur(PARTY_MS);
   }
 
   // In welk vakje zit de bezoeker zelf? getTimezoneOffset() is minuten ACHTER UTC, dus omgekeerd teken.
@@ -148,12 +191,105 @@
           detail: { zone: ZONES[klaar - 1][1], done: klaar, total: ZONES.length, year: jaar }
         }));
       } catch (e) {}
+      roepOm(ui, ZONES[klaar - 1][1], jaar);
+    } else if (ui.vorig == null && klaar > 0) {
+      // ⚠️ WIE NET BINNENKOMT ZIET ANDERS NOOIT IETS. Er rolt er ongeveer een per uur om, dus
+      //    negen van de tien bezoekers vallen tussen twee omslagen in. Was de laatste minder dan
+      //    VERS_MS geleden, dan staat de boodschap er alsnog - dat is geen gok maar een meting.
+      //    Het EVENT wordt hier met opzet NIET afgevuurd: dat zou veertien oude feestjes op een rij
+      //    geven (de les van 28 dec), en dit is alleen de kop.
+      if (nu - omslag(jaar, ZONES[klaar - 1][0]) < VERS_MS) {
+        roepOm(ui, ZONES[klaar - 1][1], jaar);
+        // één verse omslag is geen inhaalslag: dan hoort de confetti en de uitgelaten Squeeze er
+        // gewoon bij, anders staat de kop er zonder dat er iets gebeurt.
+        try {
+          window.dispatchEvent(new CustomEvent("sqz-newyear-zone", {
+            detail: { zone: ZONES[klaar - 1][1], done: klaar, total: ZONES.length, year: jaar }
+          }));
+        } catch (e) {}
+      }
     }
     ui.vorig = klaar;
 
     // vlak voor een omslag per seconde, anders rustig: dat scheelt werk op een telefoon
     var over = volgende < 0 ? 1e9 : omslag(jaar, ZONES[volgende][0]) - nu;
     return over < 120000 ? 1000 : 15000;
+  }
+
+  // 🎆 VUURWERK achter de grote boodschap. Raketjes stijgen op en spatten uiteen; geen plaatjes,
+  //    geen library, alleen een paar honderd stipjes - dat kost een telefoon vrijwel niets.
+  // ⚠️ Wie bewegende beelden heeft uitgezet krijgt NIETS (zelfde regel als life.js), en zodra het
+  //    tabblad onzichtbaar is staat de lus stil: anders loopt hij de hele dag door op de achtergrond.
+  var RAKET = ["#7cff6b", "#ffcf33", "#ffffff", "#5ad1ff", "#ff4f7a", "#c08bff"];
+  function vuurwerk(cv) {
+    try {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    } catch (e) {}
+    var ctx = cv.getContext("2d");
+    if (!ctx) return;
+    var W = 0, H = 0, DPR = 1, deel = [], raket = [], vorig = 0, wacht = 0, tot = 0;
+    function meet() {
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = cv.clientWidth || 1; H = cv.clientHeight || 1;
+      cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    meet();
+    window.addEventListener("resize", meet);
+    // ⚠️ 31 dec 2026 GEMETEN: bij het opstarten was het canvas INTERN 77px hoog terwijl het er 237
+    //    beslaat - meet() liep voordat de grote tekst gerenderd was, en een layout-wijziging geeft
+    //    geen resize van het VENSTER. Alles werd dus drie keer uitgerekt en wazig. Een ResizeObserver
+    //    meet opnieuw zodra het vak zelf van maat verandert (zelfde vangrail als het podium in
+    //    squeeze.js); zonder die API meten we elke beurt na, dat kost bijna niets.
+    if (window.ResizeObserver) { try { new ResizeObserver(meet).observe(cv); } catch (e) {} }
+    function knal(x, y, kleur) {
+      var n = 30 + ((Math.random() * 16) | 0);
+      for (var i = 0; i < n; i++) {
+        var h = (i / n) * Math.PI * 2 + Math.random() * 0.2;
+        var v = 55 + Math.random() * 95;
+        deel.push({ x: x, y: y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, leef: 0, duur: 0.7 + Math.random() * 0.6, c: kleur });
+      }
+    }
+    function lus(nu) {
+      requestAnimationFrame(lus);
+      if (document.hidden) { vorig = nu; return; }
+      var dt = Math.min(0.05, (nu - vorig) / 1000 || 0); vorig = nu;
+      if (!window.ResizeObserver && (cv.clientWidth !== W || cv.clientHeight !== H)) meet();
+      ctx.clearRect(0, 0, W, H);
+      // ⚠️ alleen NIEUWE raketjes zolang het feest duurt; wat al in de lucht hangt mag gewoon
+      //    uitdoven. Abrupt afbreken ziet er kapot uit (zelfde regel als de confetti in life.js).
+      wacht -= dt;
+      if (nu < tot && wacht <= 0 && raket.length < 4) {
+        wacht = 0.35 + Math.random() * 0.75;
+        raket.push({ x: W * (0.12 + Math.random() * 0.76), y: H + 6, vy: -(H * 0.9 + Math.random() * H * 0.5),
+          doel: H * (0.08 + Math.random() * 0.34), c: RAKET[(Math.random() * RAKET.length) | 0] });
+      }
+      for (var r = raket.length - 1; r >= 0; r--) {
+        var k = raket[r];
+        k.y += k.vy * dt;
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = k.c;
+        ctx.shadowColor = k.c; ctx.shadowBlur = 8;
+        ctx.fillRect(k.x - 1.2, k.y, 2.4, 9);
+        ctx.shadowBlur = 0;
+        if (k.y <= k.doel) { knal(k.x, k.y, k.c); raket.splice(r, 1); }
+      }
+      for (var i = deel.length - 1; i >= 0; i--) {
+        var d = deel[i];
+        d.leef += dt;
+        if (d.leef >= d.duur) { deel.splice(i, 1); continue; }
+        d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 55 * dt; d.vx *= 0.985; d.vy *= 0.985;
+        ctx.globalAlpha = Math.max(0, 1 - d.leef / d.duur);
+        ctx.fillStyle = d.c;
+        ctx.shadowColor = d.c; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(d.x, d.y, 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(lus);
+    // geeft terug hoe je hem laat knallen: ms vanaf nu
+    return function (ms) { tot = performance.now() + (ms || 0); };
   }
 
   function start() {
@@ -167,6 +303,18 @@
     try { document.body.classList.add("ny-on"); } catch (e) {}
     Array.prototype.forEach.call(slots, function (slot) {
       var ui = bouw(slot);
+      if (ui.fw) ui.vuur = vuurwerk(ui.fw);
+      // 🧪 Zo is een omslag te bekijken zonder er een uur op te wachten:
+      //    ?nyparty=Sydney (of ?nyparty=1 voor de eerstvolgende zone). Alleen voor ons; hij doet
+      //    niets aan de balk, stuurt geen event en telt nergens mee.
+      try {
+        var proef = new URLSearchParams(location.search).get("nyparty");
+        if (proef) {
+          var nu0 = Date.now(), jaar0 = doelJaar(nu0), naam0 = proef === "1" ? ZONES[0][1] : proef;
+          setTimeout(function () { roepOm(ui, naam0, jaar0); }, 600);
+          setInterval(function () { roepOm(ui, naam0, jaar0); }, 15000);
+        }
+      } catch (e) {}
       (function lus() { setTimeout(lus, tick(ui)); })();
     });
   }

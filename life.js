@@ -645,12 +645,18 @@
     // 🎊 CONFETTI over de hele pagina zodra er ergens een tijdzone het nieuwe jaar in gaat. Hij
     //    stopt met BIJMAKEN als het feest voorbij is, maar laat wat er valt gewoon uitvallen -
     //    abrupt verdwijnende confetti ziet er kapot uit.
+    // 🎉 31 dec 2026 (wens eigenaar: *er moet over heel de site confetti zijn en feestelijker*):
+    //    tijdens het nieuwjaarsseizoen valt er ALTIJD confetti, alleen veel rustiger. Gaat er ergens
+    //    een tijdzone om, dan knalt het er 10 seconden vol tegenaan - dat verschil moet voelbaar
+    //    blijven, anders is het feestmoment niet meer te zien.
+    // ⚠️ Rustig = 1 op de 5: nagemeten op 1440 breed is dat ~20 snippers in beeld tegen ~103 bij
+    //    een omslag. Meer en het leidt af van de chart; dit is versiering, geen sneeuwstorm.
     var feest = Date.now() < PARTY;
-    if (feest && !reduced) {
-      var wantC = Math.round(W / 14);
+    if ((feest || NY) && !reduced) {
+      var wantC = Math.round(W / (feest ? 14 : 70));
       if (CONFETTI.length < wantC) {
-        for (var ci = 0; ci < 3; ci++) CONFETTI.push({
-          x: rnd(0, W), y: rnd(-40, -5), vy: rnd(60, 150) * U, vx: rnd(-25, 25) * U,
+        for (var ci = 0; ci < (feest ? 3 : 1); ci++) CONFETTI.push({
+          x: rnd(0, W), y: rnd(-40, -5), vy: (feest ? rnd(60, 150) : rnd(30, 70)) * U, vx: rnd(-25, 25) * U,
           w: rnd(4, 8) * U, h: rnd(7, 14) * U, a: rnd(0, 6), va: rnd(-5, 5),
           c: CONF_KLEUR[(Math.random() * CONF_KLEUR.length) | 0]
         });
