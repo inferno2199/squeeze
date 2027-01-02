@@ -505,6 +505,9 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 
 /* ===== 2026-10-21: nieuwe indeling hoofdsite (actie bovenaan, Squad-galerij, kaarten) ===== */
 .cta { order: 1; display: flex; flex-direction: column; align-items: center; gap: .55rem; margin: .4rem 0 1.4rem; text-align: center; }
+/* ⚠️ DEZE regel bepaalt de volgorde op een telefoon, niet de lijst bovenaan dit bestand:
+   hij staat later en heeft dezelfde specificiteit, dus hij wint. Wie hier iets verschuift, moet
+   HIER kijken. (2 jan 2027: ik paste eerst de lijst bovenaan aan en dat deed niets.) */
 .hero { order: 2; } .stats { order: 3; } .line { order: 4; } .perk { order: 5; } .buy { order: 6; }
 .pitch { margin: 0 0 .3rem; font-size: clamp(1.15rem, 3.6vw, 1.4rem); font-weight: 700; line-height: 1.35; text-shadow: 0 2px 16px rgba(0,0,0,.85); }
 .pitch b { color: var(--pump); }
@@ -563,7 +566,13 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .cta-mint:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -6px rgba(255,210,74,.5); }
 .cta-note { color: #ffd24a; font-size: .9rem; font-weight: 700; text-decoration: none; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
 .cta-note:hover { text-decoration: underline; text-underline-offset: 4px; }
-body.phase-live .cta { order: 7; margin: 1.2rem 0 .6rem; }
+/* ⚠️ 2 jan 2027 GEMETEN op een scherm van 375px: op order 7 stond de knop Make my octopus
+   op 1097px terwijl het scherm 923px hoog is - de enige gratis instap van de site was dus pas
+   te zien na scrollen. Op order 4 staat hij op 742px met de nieuwjaarsbalk erboven en op 631px
+   zonder, allebei helemaal in beeld, en de marketcap en de cijfers blijven erboven staan (die
+   horen bij een live token bovenaan, keuze 21 okt). In de HTML is niets verplaatst: hij deelt
+   order 4 met .line, en omdat .cta in de HTML eerder staat komt hij ervoor. */
+body.phase-live .cta { order: 4; margin: 1.2rem 0 .6rem; }
 body.phase-live .pitch { font-size: clamp(1rem, 3vw, 1.15rem); }
 @media (min-width: 900px) and (orientation: landscape) {
   body.phase-live .side .cta { order: 5; margin-top: 1.1rem; }
