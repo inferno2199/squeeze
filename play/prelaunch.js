@@ -157,6 +157,27 @@
     var me = gameOf(location.pathname);
     if (!me) return;
     var on = today.indexOf(me) >= 0;
+    // ⏳ 2 jan 2027: de kop zei "Today's round" en eronder "Closes daily at 8 PM CET",
+    // terwijl de ronde op 7 dagen stond en de prijs pas over 6 dagen viel. Samen las dat als
+    // "vanavond een winnaar". Het BORD sluit wel degelijk elke dag om 20:00 (holdDay), alleen de
+    // PRIJS niet - dus de klok en die regel blijven staan, en alleen de kop plus een eigen regel
+    // vertellen over welke periode het gaat. Allebei uit de INSTELLING (P.days / P.until), dus
+    // zet de Chief de ronde terug op 1 dag, dan staat er weer precies wat er altijd stond.
+    // ⚠️ NIET de bestaande regel overschrijven: hold.js/says.js/minigame.js zetten die zelf
+    //    opnieuw zodra het bord geladen is, en dan zou onze tekst er stil weer afgaan.
+    var cl = document.getElementById("close-local");
+    if (cl && DAYS > 1) {
+      var rcard = cl.closest(".card"), rh = rcard && rcard.querySelector("h2");
+      if (rh) rh.textContent = "Today's board";
+      if (!document.getElementById("pay-when")) {
+        var pw = document.createElement("p");
+        pw.id = "pay-when";
+        pw.className = "muted";
+        pw.style.cssText = green + ";font-weight:800";
+        pw.textContent = "🏆 Prize payout " + whenPay() + ".";
+        cl.parentNode.insertBefore(pw, cl.nextSibling);
+      }
+    }
     document.querySelectorAll(".card.prize").forEach(function (card) {
       var p = document.createElement("div");
       p.className = "prelaunch-note";
